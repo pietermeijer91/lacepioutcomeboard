@@ -4,7 +4,7 @@ Een gedeeld bord waarop het LACE-team richting PI-outcomes plant en bijhoudt hoe
 
 - **Frontend:** statische site (`index.html`, `styles.css`, `app.js`), geen build-stap.
 - **Opslag en live updates:** [Supabase](https://supabase.com) (Postgres + Realtime).
-- **Geen login:** iedereen met de link kan het bord bekijken en wijzigen. Zet er dus geen vertrouwelijke informatie op, en deel de link alleen binnen het team. Wie wil, vult rechtsboven zijn naam in; die verschijnt dan bij “bijgewerkt door”.
+- **Teamwachtwoord, geen persoonlijke accounts:** wie het wachtwoord kent, kan het bord bekijken en wijzigen (zie [Wachtwoord](#wachtwoord)). Iedereen gebruikt hetzelfde account; vul rechtsboven je naam in, dan verschijnt die bij “bijgewerkt door”. Zet er geen vertrouwelijke informatie op.
 
 ## Management Review
 
@@ -27,7 +27,7 @@ Het bord vraagt een teamwachtwoord. Daarmee logt het in met één gedeeld accoun
 4. Optioneel: voer `supabase/seed.sql` uit voor de startinhoud (placeholders en de vaste PI-events).
 
 ### 2. Configuratie
-Vul `config.js` met de **Project URL** en de **anon public key** (Project Settings > API). Deze sleutel staat zichtbaar in de pagina; omdat er geen login is, kan iedereen met de link en deze sleutel het bord lezen en wijzigen. Gebruik nooit de `service_role`-key in de frontend.
+Vul `config.js` met de **Project URL** en de **anon public key** (Project Settings > API). Deze sleutel staat zichtbaar in de pagina. Dat is de bedoeling: zonder het teamwachtwoord geeft hij geen toegang tot de data (sinds migratie 011). Vul ook `boardEmail` en `passwordSuffix` in en maak dat account aan in Supabase (zie [Wachtwoord](#wachtwoord)). Gebruik nooit de `service_role`-key in de frontend.
 
 ### 3. Publiceren
 Zet het bord op een statische host, bijvoorbeeld **GitHub Pages**: Settings > Pages > Deploy from a branch > `main` / root. Het bord staat dan op `https://pietermeijer91.github.io/lacepioutcomeboard/`. Andere opties zijn Azure Static Web Apps, Netlify of een interne webserver.
@@ -45,6 +45,7 @@ python3 -m http.server 8000
 - **Afhankelijkheden**: geef in het zijpaneel van een mijlpaal aan waar hij op wacht. Het bord tekent een lijn tussen de mijlpalen; rood gestippeld als de voorganger later gepland staat of gemist is. Ga met de muis over een mijlpaal om alleen zijn lijnen uit te lichten.
 - **Vandaag-lijn**: een oranje lijn markeert de huidige dag; geplande mijlpalen in een voorbije iteratie krijgen een gestippelde rand.
 - **+ PI-outcome**: voeg een outcome toe en vul de key results in (start, doel, nu). De voortgang en de status (Gepland, Op koers, Aandacht, Achter, Behaald) worden berekend tegenover de verwachte voortgang op basis van de tijd in de PI.
+- **Verloop per key result**: kies *Gelijkmatig* (standaard; halverwege de PI wordt 50% verwacht) of *Pas aan het eind* (geen voortgang verwacht tot de laatste werkiteratie, daarna oplopend tot 100%). Handig voor key results die pas laat meetbaar zijn, zodat de outcome niet te vroeg op Aandacht of Achter komt.
 - **+ mijlpaal** in een iteratiekolom: plan een mijlpaal en houd de status bij (gepland, gehaald, risico, gemist).
 - **Hypothese** per outcome: "Wij geloven dat … leidt tot … We weten dat het werkt als …".
 - **Voorlopend / achterlopend** per key result; een waarschuwing als een outcome alleen achterlopende indicatoren heeft.
@@ -63,9 +64,14 @@ python3 -m http.server 8000
 ## Datamodel
 | Tabel | Inhoud |
 |---|---|
-| `outcomes` | titel, volgorde, `krs` en `contribs` als JSON |
-| `milestones` | `row_ref` (`art` of een outcome-id), `contrib_ref` (niet meer gebruikt op het bord), iteratie 0–5, titel, soort, status |
-| `settings` | één rij `pi`: startdatum, iteratielengte, naam |
+| `outcomes` | titel, volgorde, eigenaar, hypothese, commitment, business value, OGSM- en CIO-koppeling, parkeerplaats, en als JSON: `krs` (key results, met soort en verloop), `checkins`, `checks` |
+| `milestones` | `row_ref` (outcome-id), iteratie, titel, soort, status, leerpunt, besluit, `depends_on` |
+| `tasks` | taken van de Planner, gekoppeld aan outcome en mijlpaal |
+| `ogsm` | ambitie, OGSM-doelen en CIO Office-doelen |
+| `decisions` | briefjes van het Management Review-bord |
+| `settings` | één rij `pi`: naam, startdatum, iteratielengte, aantal iteraties, IP-iteratie, naam volgende PI |
+
+Het volledige schema staat in `supabase/schema.sql`.
 
 Bij gelijktijdig typen in hetzelfde veld wint de laatst opgeslagen wijziging.
 

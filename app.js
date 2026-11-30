@@ -1,4 +1,4 @@
-/* LACE PI Outcome Board — statische app op Supabase (database + realtime), zonder login. */
+/* LACE PI Outcome Board — statische app op Supabase (database + realtime), met teamwachtwoord. */
 (function () {
   'use strict';
 
@@ -16,6 +16,8 @@
   var CONF = { 1: 'Zeer onzeker', 2: 'Onzeker', 3: 'Neutraal', 4: 'Zeker', 5: 'Zeer zeker' };
   var DECISION = { '': '—', 'continue': 'Doorgaan', 'adjust': 'Bijsturen', 'stop': 'Stoppen' };
   var KIND = { '': '—', 'leading': 'Voorlopend', 'lagging': 'Achterlopend' };
+  // Verloop van een key result: hoe de verwachte voortgang door de PI loopt (zie krExpected)
+  var CURVE = { '': 'Gelijkmatig', 'late': 'Pas aan het eind' };
   function checkinsOf(o) { return (Array.isArray(o.checkins) ? o.checkins : []).slice().sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); }); }
   function daysSince(iso) { var d = new Date(iso); if (isNaN(d)) return null; var n = new Date(); return Math.floor((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000); }
   function agoLabel(n) { return n == null ? '' : n <= 0 ? 'vandaag' : n === 1 ? 'gisteren' : n + ' dagen geleden'; }
@@ -86,14 +88,17 @@
     var nIt = piIterCount(), names = iterNames();
     var piDays = len * nIt;
     var nowIdx = elapsed < 0 ? -1 : Math.min(nIt, Math.floor(elapsed / len));
-    var expected = Math.round(Math.max(0, Math.min(1, elapsed / piDays)) * 100);
+    var frac = Math.max(0, Math.min(1, elapsed / piDays));
+    var expected = Math.round(frac * 100);
+    // 'Pas aan het eind': pas vanaf de laatste werkiteratie wordt voortgang verwacht
+    var lateFrom = (Math.min(6, Math.max(2, num(S.settings.iterationCount) || 4)) - 1) * len / piDays;
     function add(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
     function fmt(d) { return d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }); }
     var iters = names.map(function (n, i) { var s = add(start, i * len), e = add(s, len - 1); return { name: n, dates: i === nIt ? 'vanaf ' + fmt(s) : fmt(s) + ' – ' + fmt(e) }; });
     var end = add(start, piDays - 1);
     var todayIdx = elapsed >= 0 && elapsed < piDays ? nowIdx : -1;
     var tpos = todayIdx >= 0 ? Math.round(((elapsed - todayIdx * len) + 0.5) / len * 1000) / 10 : 0;
-    return { start: start, end: end, elapsed: elapsed, piDays: piDays, nowIdx: nowIdx, todayIdx: todayIdx, tpos: tpos, expected: expected, iters: iters, fmt: fmt };
+    return { start: start, end: end, elapsed: elapsed, piDays: piDays, nowIdx: nowIdx, todayIdx: todayIdx, tpos: tpos, expected: expected, frac: frac, lateFrom: lateFrom, iters: iters, fmt: fmt };
   }
 
   /* ---------- afgeleid ---------- */
@@ -103,17 +108,23 @@
   function parkedOutcomes() { return allOutcomes().filter(function (o) { return !!o.parked; }); }
   function nextPi() { return S.settings.nextPiName || '27.1'; }
   function msList() { return Object.keys(S.milestones).map(function (id) { return Object.assign({ id: id }, S.milestones[id]); }).sort(function (a, b) { return String(a.createdAt || '').localeCompare(String(b.createdAt || '')); }); }
+  // Verwachte voortgang van één key result op dit moment in de PI (0-100)
+  function krExpected(k, T) {
+    if (k.curve !== 'late') return T.expected;
+    return T.frac <= T.lateFrom ? 0 : Math.round((T.frac - T.lateFrom) / (1 - T.lateFrom) * 100);
+  }
   function outcomeStats(o, T, ms) {
     var krs = Array.isArray(o.krs) ? o.krs : [];
     var pct = krs.length ? Math.round(krs.reduce(function (a, k) { return a + krPct(k); }, 0) / krs.length) : 0;
+    var exp = krs.length ? Math.round(krs.reduce(function (a, k) { return a + krExpected(k, T); }, 0) / krs.length) : T.expected;
     var risk = ms.some(function (m) { return m.row === o.id && (m.status === 'risk' || m.status === 'missed'); });
     var h;
     if (krs.length && pct >= 100) h = 'done';
-    else if (T.expected === 0 && pct === 0) h = risk ? 'watch' : 'planned';
-    else if (pct >= T.expected - 10) h = risk ? 'watch' : 'ok';
-    else if (pct >= T.expected - 25) h = 'watch';
+    else if (exp === 0 && pct === 0) h = risk ? 'watch' : 'planned';
+    else if (pct >= exp - 10) h = risk ? 'watch' : 'ok';
+    else if (pct >= exp - 25) h = 'watch';
     else h = 'behind';
-    return { pct: pct, health: h };
+    return { pct: pct, health: h, expected: exp };
   }
   function whoLabel(o) {
     if (!o || !o.updatedAt) return '';
@@ -292,8 +303,8 @@
         '<div class="ocell" data-oid="' + esc(o.id) + '" style="grid-column:1;grid-row:1 / span ' + n + '">' +
         '<div class="otop"><h3>' + (S.expandAll ? '' : '<button type="button" class="otitle open" data-act="unfocus" aria-label="Inklappen"><span class="chev" aria-hidden="true">▾</span></button>') + esc(o.title || '(zonder titel)') + '</h3><div class="otags"><span class="pill h-' + st.health + '">' + HEALTH[st.health] + '</span>' + ownerChip(o, 'o-own') + '</div></div>' + bar +
         // Compact: kerncijfers en key results op één regel; hypothese, check-ins, business value en leerlog staan in het zijpaneel
-        '<span class="meta"><span class="num" style="color:var(--ink)">' + st.pct + '%</span> gerealiseerd · verwacht ' + T.expected + '%' + confBadge(o) + (o.commitment === 'stretch' ? ' · <span class="tag">Stretch</span>' : '') + '</span>' + extraGoals(o) + reviewTags(o) +
-        (krs.length ? '<ul class="krs mini">' + krs.map(function (k) { var p = krPct(k), u = k.unit || ''; return '<li title="' + esc(k.text) + '"><span class="kt">' + esc(k.text) + '</span><span class="num">' + esc(num(k.current) + u + '/' + num(k.target) + u) + '</span><span class="bar thin"><span class="fill" style="display:block;width:' + p + '%;background:' + (p >= 100 ? 'var(--done-bar)' : 'var(--muted)') + '"></span></span></li>'; }).join('') + '</ul>' : '') +
+        '<span class="meta"><span class="num" style="color:var(--ink)">' + st.pct + '%</span> gerealiseerd · verwacht ' + st.expected + '%' + confBadge(o) + (o.commitment === 'stretch' ? ' · <span class="tag">Stretch</span>' : '') + '</span>' + extraGoals(o) + reviewTags(o) +
+        (krs.length ? '<ul class="krs mini">' + krs.map(function (k) { var p = krPct(k), u = k.unit || ''; return '<li title="' + esc(k.text + (k.curve === 'late' ? ' · voortgang pas aan het eind verwacht' : '')) + '"><span class="kt">' + esc(k.text) + '</span><span class="num">' + esc(num(k.current) + u + '/' + num(k.target) + u) + '</span><span class="bar thin"><span class="fill" style="display:block;width:' + p + '%;background:' + (p >= 100 ? 'var(--done-bar)' : 'var(--muted)') + '"></span></span></li>'; }).join('') + '</ul>' : '') +
         (S.readOnly ? '' : '<div class="minibtns"><button type="button" class="mini edit" data-act="edit" data-id="' + esc(o.id) + '">✎ Bewerken</button><button type="button" class="mini" data-act="addmsout" data-id="' + esc(o.id) + '">+ Mijlpaal</button><button type="button" class="mini" data-act="checkin" data-id="' + esc(o.id) + '">+ Check-in</button></div>') + '</div>';
 
       // Eén rij per outcome: alle mijlpalen per iteratie, zonder banen per bijdrage
@@ -1012,7 +1023,7 @@
             return '<label class="ochkrow"><input type="checkbox" data-ochk="' + x.k + '"' + ((o.checks || {})[x.k] ? ' checked' : '') + ro + '><span class="ochktext"><b>' + x.q + '</b><span>' + x.d + '</span>' +
               '<span class="ochkhint" data-ochkhint="' + x.k + '">' + esc(checkHint(Object.assign({ id: sel.id }, o), x.k)) + '</span></span></label>';
           }).join('') + '</details>' +
-        '<div class="sec"><h3>Key results</h3><div style="overflow-x:auto"><div class="grid krgrid"><span class="h">Wat meten we</span><span class="h">Soort</span><span class="h">Start</span><span class="h">Doel</span><span class="h">Nu</span><span class="h unit">Eenheid</span><span></span></div><div id="krList" class="sec"></div></div>' +
+        '<div class="sec"><h3>Key results</h3><div style="overflow-x:auto"><div class="grid krgrid"><span class="h">Wat meten we</span><span class="h">Soort</span><span class="h">Verloop</span><span class="h">Start</span><span class="h">Doel</span><span class="h">Nu</span><span class="h unit">Eenheid</span><span></span></div><div id="krList" class="sec"></div></div>' +
         (S.readOnly ? '' : '<button class="btn ghost" type="button" data-d="addkr" style="align-self:flex-start">+ Key result</button>') + '</div>' +
         '<div class="sec"><h3>Check-ins</h3><p class="note">Elke iteratie: hoe zeker zijn we dat deze outcome gehaald wordt, en wat zien we?</p>' +
         (S.readOnly ? '' : '<div class="cigrid"><label class="field">Vertrouwen<select id="ci-conf">' + [5, 4, 3, 2, 1].map(function (n) { return opt(n, n + ' – ' + CONF[n], 3); }).join('') + '</select></label>' +
@@ -1076,6 +1087,7 @@
         return '<div class="grid krgrid">' +
           '<input type="text" aria-label="Key result" data-kr="' + id + '" data-kf="text" value="' + esc(k.text) + '"' + ro + '>' +
           '<select aria-label="Soort indicator" data-kr="' + id + '" data-kf="kind"' + ro + '>' + Object.keys(KIND).map(function (kk) { return opt(kk, KIND[kk], k.kind || ''); }).join('') + '</select>' +
+          '<select aria-label="Verloop" title="Gelijkmatig: voortgang verwacht door de hele PI. Pas aan het eind: pas vanaf de laatste iteratie." data-kr="' + id + '" data-kf="curve"' + ro + '>' + Object.keys(CURVE).map(function (kk) { return opt(kk, CURVE[kk], k.curve || ''); }).join('') + '</select>' +
           '<input type="number" aria-label="Startwaarde" data-kr="' + id + '" data-kf="start" value="' + esc(k.start) + '"' + ro + '>' +
           '<input type="number" aria-label="Doelwaarde" data-kr="' + id + '" data-kf="target" value="' + esc(k.target) + '"' + ro + '>' +
           '<input type="number" class="cur" aria-label="Huidige waarde" data-kr="' + id + '" data-kf="current" value="' + esc(k.current) + '"' + ro + '>' +
@@ -1215,7 +1227,7 @@
         else po[f0] = el.value;
         queue('outcomes', sel.id, po, el.tagName === 'SELECT' ? 0 : 450); return;
       }
-      if (el.dataset.kr) { var krs = clone(o.krs || []); krs.forEach(function (k) { if (k.id === el.dataset.kr) { var f = el.dataset.kf; k[f] = (f === 'text' || f === 'unit' || f === 'kind') ? el.value : (el.value === '' ? '' : Number(el.value)); } }); queue('outcomes', sel.id, { krs: krs }); return; }
+      if (el.dataset.kr) { var krs = clone(o.krs || []); krs.forEach(function (k) { if (k.id === el.dataset.kr) { var f = el.dataset.kf; k[f] = (f === 'text' || f === 'unit' || f === 'kind' || f === 'curve') ? el.value : (el.value === '' ? '' : Number(el.value)); } }); queue('outcomes', sel.id, { krs: krs }); return; }
       if (el.dataset.c) { var cs = clone(o.contribs || []); cs.forEach(function (c) { if (c.id === el.dataset.c) c[el.dataset.cf] = el.value; }); queue('outcomes', sel.id, { contribs: cs }); }
     }
   });
@@ -1511,8 +1523,8 @@
       var thisWeek = last && daysSince(last.date) != null && daysSince(last.date) < 7;
       var krs = Array.isArray(o.krs) ? o.krs : [];
       var c1 = '<section class="sbox"><div class="otop"><span class="pill h-' + st.health + '">' + HEALTH[st.health] + '</span>' + (o.commitment === 'stretch' ? '<span class="tag">Stretch</span>' : '') + '</div>' +
-        '<div class="bar"><div class="fill f-' + st.health + '" style="width:' + st.pct + '%"></div><div class="exp" style="left:' + T.expected + '%"></div></div>' +
-        '<span class="meta"><span class="num" style="color:var(--ink)">' + st.pct + '%</span> gerealiseerd · verwacht ' + T.expected + '%</span>' +
+        '<div class="bar"><div class="fill f-' + st.health + '" style="width:' + st.pct + '%"></div><div class="exp" style="left:' + st.expected + '%"></div></div>' +
+        '<span class="meta"><span class="num" style="color:var(--ink)">' + st.pct + '%</span> gerealiseerd · verwacht ' + st.expected + '%</span>' +
         (o.hypothesis ? '<p class="hyp"><span class="lbl">Hypothese</span>' + esc(o.hypothesis) + '</p>' : '') +
         '<ul class="krs">' + krs.map(function (k) { var p = krPct(k), u = k.unit || ''; return '<li><span class="kt">' + hiNums(k.text) + '</span><span class="kv"><span class="bar thin"><span class="fill" style="display:block;width:' + p + '%;background:var(--muted)"></span></span><span class="num">' + esc(num(k.current) + u + ' / ' + num(k.target) + u) + '</span></span></li>'; }).join('') + '</ul>' +
         '<div class="sci"><h3>Check-in</h3>' + (last ? '<p class="meta">Vorige: <span class="conf c-' + confClass(last.confidence) + '">' + num(last.confidence) + '/5</span> ' + esc(agoLabel(daysSince(last.date))) + (last.note ? ' · “' + esc(last.note) + '”' : '') + '</p>' : '<p class="meta">Nog geen check-in.</p>') +
