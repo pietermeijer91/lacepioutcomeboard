@@ -3,3 +3,4 @@ package-lock.json
 test/screenshot*.png
 .DS_Store
 test/export.png
+test/export.pdf

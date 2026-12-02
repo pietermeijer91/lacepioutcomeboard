@@ -21,11 +21,17 @@ const shot = process.argv.includes('--shot');
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   // Externe bestanden (Supabase-bibliotheek, fonts) zijn in demomodus niet nodig.
-  // Export-bibliotheek lokaal aanbieden als die er is (anders slaat de exporttest over)
+  // Export-bibliotheken (html-to-image, jspdf) lokaal aanbieden als ze er zijn (anders slaat de exporttest over)
   const fs = require('fs');
   const libCandidates = [path.join(root, 'node_modules/html-to-image/dist/html-to-image.js'), '/opt/npm-tools/node_modules/html-to-image/dist/html-to-image.js'];
   const lib = libCandidates.find((f) => fs.existsSync(f));
-  await page.route(/^https?:\/\//, (r) => (lib && /html-to-image/.test(r.request().url()) ? r.fulfill({ path: lib, contentType: 'application/javascript' }) : r.abort()));
+  const pdfLib = [path.join(root, 'node_modules/jspdf/dist/jspdf.umd.min.js'), '/opt/npm-tools/node_modules/jspdf/dist/jspdf.umd.min.js'].find((f) => fs.existsSync(f));
+  await page.route(/^https?:\/\//, (r) => {
+    const u = r.request().url();
+    if (lib && /html-to-image/.test(u)) return r.fulfill({ path: lib, contentType: 'application/javascript' });
+    if (pdfLib && /jspdf/.test(u)) return r.fulfill({ path: pdfLib, contentType: 'application/javascript' });
+    return r.abort();
+  });
 
   const results = [];
   async function check(name, fn) {
@@ -114,7 +120,7 @@ const shot = process.argv.includes('--shot');
     assert((await exp()) === late, 'terugzetten naar Pas aan het eind werkt niet');
   });
 
-  await check('exporteren als afbeelding', async () => {
+  await check('exporteren als afbeelding en PDF', async () => {
     if (!lib) return;
     await page.click('#exportMenu > summary');
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('[data-export="png"]')]);
@@ -123,9 +129,14 @@ const shot = process.argv.includes('--shot');
     assert(buf.length > 20000, 'afbeelding is (bijna) leeg');
     if (process.argv.includes('--shot')) fs.copyFileSync(out, path.join(__dirname, 'export.png'));
     assert(!(await page.evaluate(() => document.body.classList.contains('exporting'))), 'exportstand blijft hangen');
+    if (!pdfLib) return;
     await page.click('#exportMenu > summary');
-    await page.click('[data-export="pdf"]');
-    await page.waitForSelector('.toast:has-text("Opslaan als PDF")', { timeout: 20000 });
+    const [pdf] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('[data-export="pdf"]')]);
+    assert(/^LACE-PI-Outcome-Board-.*\.pdf$/.test(pdf.suggestedFilename()), 'onverwachte PDF-naam: ' + pdf.suggestedFilename());
+    const pbuf = fs.readFileSync(await pdf.path());
+    assert(pbuf.slice(0, 5).toString() === '%PDF-' && pbuf.length > 20000, 'PDF is leeg of geen PDF');
+    if (process.argv.includes('--shot')) fs.copyFileSync(await pdf.path(), path.join(__dirname, 'export.pdf'));
+    await page.waitForSelector('.toast:has-text("PDF gedownload")', { timeout: 5000 });
   });
 
   await check('mijlpalen ook bij ingeklapte outcome als kaartje met tekst', async () => {
