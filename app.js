@@ -349,7 +349,7 @@
       h += '<div class="row focus' + (sel ? ' sel' : '') + '">' +
         '<div class="ocell" data-oid="' + esc(o.id) + '" style="grid-column:1;grid-row:1 / span ' + n + '">' +
         '<div class="otop"><h3>' + (S.expandAll ? '' : '<button type="button" class="otitle open" data-act="unfocus" aria-label="Inklappen"><span class="chev" aria-hidden="true">▾</span></button>') + esc(o.title || '(zonder titel)') + '</h3><div class="otags"><span class="pill h-' + st.health + '">' + HEALTH[st.health] + '</span>' + ownerChip(o, 'o-own') + '</div></div>' + bar +
-        // Compact: kerncijfers en key results op één regel; hypothese, check-ins, business value en leerlog staan in het zijpaneel
+        // Compact: kerncijfers en key results op één regel; check-ins, business value en leerlog staan in het zijpaneel
         '<span class="meta"><span class="num" style="color:var(--ink)">' + st.pct + '%</span> gerealiseerd · verwacht ' + st.expected + '%' + confBadge(o) + (o.commitment === 'stretch' ? ' · <span class="tag">Stretch</span>' : '') + '</span>' + extraGoals(o) + reviewTags(o) +
         (krs.length ? '<ul class="krs mini">' + krs.map(function (k) { var p = krPct(k), u = k.unit || ''; return '<li title="' + esc(k.text + (k.curve === 'late' ? ' · voortgang pas aan het eind verwacht' : '')) + '"><span class="kt">' + esc(k.text) + '</span><span class="num">' + esc(num(k.current) + u + '/' + num(k.target) + u) + '</span><span class="bar thin"><span class="fill" style="display:block;width:' + p + '%;background:' + (p >= 100 ? 'var(--done-bar)' : 'var(--muted)') + '"></span></span></li>'; }).join('') + '</ul>' : '') +
         (S.readOnly ? '' : '<div class="minibtns"><button type="button" class="mini edit" data-act="edit" data-id="' + esc(o.id) + '">✎ Bewerken</button><button type="button" class="mini" data-act="addmsout" data-id="' + esc(o.id) + '">+ Mijlpaal</button><button type="button" class="mini" data-act="checkin" data-id="' + esc(o.id) + '">+ Check-in</button></div>') + '</div>';
@@ -802,32 +802,45 @@
   /* ---------- kwaliteit van een outcome (automatisch, op basis van de formulering) ---------- */
   // Regels overgenomen uit de PI Outcome Generator: output (wat je maakt) is geen outcome (wat er verandert).
   var GENERATOR_URL = 'https://claude.ai/artifact/4JgStqGPzwFhvXV4PhrWik';
-  var OUTPUT_WORDS = /\b(opleveren|opgeleverd|implementeren|implementatie|geïmplementeerd|bouwen|gebouwd|realiseren|migreren|gemigreerd|migratie|inrichten|ingericht|ontwikkelen|ontwikkeld|uitrollen|uitgerold|livegang|go-live|live\s+(gaan|gegaan|zetten|gezet))\b|\blive\s*$/i;
-  var WHY_WORDS = /\b(zodat|waardoor|omdat|doordat)\b|\bom\b[^.,;]{0,60}\bte\b/i;
+  var OUTPUT_WORDS = /\b(opleveren|opgeleverd|implementeren|implementatie|geïmplementeerd|bouwen|gebouwd|realiseren|migreren|gemigreerd|migratie|inrichten|ingericht|ontwikkelen|ontwikkeld|uitrollen|uitgerold|invoeren|ingevoerd|afronden|afgerond|opstellen|opgesteld|aanschaffen|aangeschaft|beschikbaar\s+(stellen|gesteld)|livegang|go-live|live\s+(gaan|gegaan|zetten|gezet))\b|\blive\s*$/i;
+  function outputWord(t) { var m = OUTPUT_WORDS.exec(String(t || '')); return m ? m[0].trim() : ''; }
   function filledKrs(o) { return (Array.isArray(o.krs) ? o.krs : []).filter(function (k) { return String(k.text || '').trim().length > 3; }); }
   function hasVal(v) { return v !== '' && v != null; }
+  // Een nieuw key result krijgt 0 → 100% mee; zolang niemand dat aanpast, zijn het geen echte cijfers
+  function isPlaceholderKr(k) { return hasVal(k.start) && num(k.start) === 0 && num(k.target) === 100 && num(k.current) === 0 && (k.unit || '%') === '%'; }
+  // Twee groepen: 'inhoud' (is het een outcome?) weegt het zwaarst; 'compleet' gaat over wat er verder bij hoort (OGSM-doel, eigenaar)
   function qualityChecks(o) {
-    var t = String(o.title || '').trim(), krs = filledKrs(o), out = OUTPUT_WORDS.test(t);
+    var t = String(o.title || '').trim(), krs = filledKrs(o), w = outputWord(t);
+    var kw = ''; krs.some(function (k) { kw = outputWord(k.text); return !!kw; });
+    var ph = krs.some(isPlaceholderKr);
     var list = [
-      { k: 'doel', ok: t.length >= 20 && !out && WHY_WORDS.test(t), l: 'Zegt wat er beter wordt, en waarom', tip: out ? 'Woorden als implementeren, opleveren of bouwen gaan over werk, niet over het resultaat. Wat is er anders als het af is?' : 'Voeg het waarom toe, bijvoorbeeld met “zodat …”.' },
-      { k: 'aantal', ok: krs.length >= 2 && krs.length <= 5, l: '2 tot 5 key results', tip: 'Nu ' + krs.length + '. Eén key result zegt te weinig; meer dan vijf verliest de focus.' },
-      { k: 'resultaat', ok: krs.length > 0 && krs.every(function (k) { return !OUTPUT_WORDS.test(k.text); }), l: 'Key results meten resultaat, geen opgeleverd werk', tip: 'Dus niet “dashboard live”, maar “teams die het dashboard wekelijks gebruiken”.' },
-      { k: 'cijfers', ok: krs.length > 0 && krs.every(function (k) { return hasVal(k.start) && hasVal(k.target) && num(k.start) !== num(k.target); }), l: 'Elk key result heeft een start en een ander doel', tip: 'Van waar naar waar? Weet je de startwaarde nog niet, meet die dan in iteratie 1.' },
-      { k: 'voorlopend', ok: krs.some(function (k) { return k.kind === 'leading'; }), l: 'Minstens één voorlopend key result', tip: 'Een signaal dat al in iteratie 2 of 3 beweegt, zodat je op tijd kunt bijsturen.' },
-      { k: 'hypothese', ok: String(o.hypothesis || '').trim().length >= 20, l: 'De hypothese staat erbij', tip: 'Wij geloven dat [aanpak] leidt tot [resultaat]. We weten dat het werkt als [signaal].' },
-      { k: 'ogsm', ok: !!o.ogsmRef, l: 'Gekoppeld aan een OGSM-doel', tip: 'Aan welk doel draagt dit bij? Lukt dat niet, dan is de vraag of dit werk deze PI moet.' },
-      { k: 'eigenaar', ok: !!String(o.owner || '').trim(), l: 'Er is één eigenaar', tip: 'Eén naam die erop aanspreekbaar is.' }
+      { g: 'inhoud', k: 'doel', ok: t.length >= 10 && !w, l: 'Beschrijft wat er beter wordt, niet het werk', tip: w ? 'Het woord “' + w + '” klinkt als werk. Wat is er anders als het af is, en voor wie?' : 'Beschrijf in een paar woorden wat er verandert.' },
+      { g: 'inhoud', k: 'aantal', ok: krs.length >= 2 && krs.length <= 5, l: '2 tot 5 key results', tip: 'Nu ' + krs.length + '. Eén key result zegt te weinig; meer dan vijf verliest de focus.' },
+      { g: 'inhoud', k: 'resultaat', ok: krs.length > 0 && !kw, l: 'Key results meten resultaat, geen opgeleverd werk', tip: kw ? 'Het woord “' + kw + '” klinkt als werk. Dus niet “dashboard live”, maar “teams die het dashboard wekelijks gebruiken”.' : 'Voeg key results toe die laten zien wat er verandert.' },
+      { g: 'inhoud', k: 'cijfers', ok: krs.length > 0 && !ph && krs.every(function (k) { return hasVal(k.start) && hasVal(k.target) && num(k.start) !== num(k.target); }), l: 'Elk key result heeft echte cijfers: start en doel', tip: ph ? 'Een key result staat nog op de standaardwaarden 0 → 100%. Vul de echte startwaarde en het doel in.' : 'Van waar naar waar? Weet je de startwaarde nog niet, meet die dan in iteratie 1.' },
+      { g: 'inhoud', k: 'voorlopend', ok: krs.some(function (k) { return k.kind === 'leading'; }), l: 'Minstens één voorlopend key result', tip: 'Een signaal dat al in iteratie 2 of 3 beweegt, zodat je op tijd kunt bijsturen.' },
+      { g: 'compleet', k: 'ogsm', ok: !!o.ogsmRef, l: 'Gekoppeld aan een OGSM-doel', tip: 'Aan welk doel draagt dit bij? Lukt dat niet, dan is de vraag of dit werk deze PI moet.' },
+      { g: 'compleet', k: 'eigenaar', ok: !!String(o.owner || '').trim(), l: 'Er is één eigenaar', tip: 'Eén naam die erop aanspreekbaar is.' }
     ];
     return S.ogsmMissing ? list.filter(function (c) { return c.k !== 'ogsm'; }) : list;
   }
-  function qualityScore(o) { var c = qualityChecks(o); return { n: c.filter(function (x) { return x.ok; }).length, of: c.length, list: c }; }
+  function qualityScore(o) {
+    var c = qualityChecks(o);
+    function part(g) { var x = c.filter(function (y) { return y.g === g; }); return { n: x.filter(function (y) { return y.ok; }).length, of: x.length }; }
+    return { n: c.filter(function (x) { return x.ok; }).length, of: c.length, list: c, inh: part('inhoud'), com: part('compleet') };
+  }
   function qualityBadge(o) {
-    var q = qualityScore(o), cls = q.n === q.of ? 'ok' : q.n >= q.of - 2 ? 'part' : 'low';
-    return '<span class="ochk ' + cls + '" title="Kwaliteit: ' + q.n + ' van ' + q.of + ' punten in orde">Kwaliteit ' + q.n + '/' + q.of + '</span>';
+    var q = qualityScore(o), i = q.inh, c = q.com;
+    var ci = i.n === i.of ? 'ok' : i.n >= i.of - 1 ? 'part' : 'low', cc = c.n === c.of ? 'ok' : 'part';
+    return '<span class="ochk ' + ci + '" title="Inhoud: is dit een outcome? ' + i.n + ' van ' + i.of + ' in orde">Inhoud ' + i.n + '/' + i.of + '</span> ' +
+      '<span class="ochk ' + cc + '" title="Compleet: OGSM-doel en eigenaar. ' + c.n + ' van ' + c.of + ' in orde">Compleet ' + c.n + '/' + c.of + '</span>';
   }
   function qualityList(o) {
-    return qualityChecks(o).map(function (c) {
-      return '<li class="' + (c.ok ? 'ok' : 'todo') + '"><span class="qmark" aria-hidden="true">' + (c.ok ? '✓' : '○') + '</span><span><span class="sr-only">' + (c.ok ? 'In orde: ' : 'Nog doen: ') + '</span>' + esc(c.l) + (c.ok ? '' : '<small>' + esc(c.tip) + '</small>') + '</span></li>';
+    var c = qualityChecks(o);
+    return ['inhoud', 'compleet'].map(function (g) {
+      return '<li class="qgh">' + (g === 'inhoud' ? 'Inhoud: is dit een outcome?' : 'Compleet') + '</li>' + c.filter(function (x) { return x.g === g; }).map(function (x) {
+        return '<li class="' + (x.ok ? 'ok' : 'todo') + '"><span class="qmark" aria-hidden="true">' + (x.ok ? '✓' : '○') + '</span><span><span class="sr-only">' + (x.ok ? 'In orde: ' : 'Nog doen: ') + '</span>' + esc(x.l) + (x.ok ? '' : '<small>' + esc(x.tip) + '</small>') + '</span></li>';
+      }).join('');
     }).join('');
   }
   function guideHtml() {
@@ -838,7 +851,7 @@
       '<p><b>Vijf vragen om een outcome op te stellen</b></p><ol class="qq">' +
       '<li>Voor wie wordt het beter?</li><li>Wat loopt er nu niet goed?</li><li>Wat is er anders als het gelukt is? <small>Het resultaat, niet wat je bouwt.</small></li>' +
       '<li>Hoe merk of meet je dat? <small>Een aantal, percentage of doorlooptijd.</small></li><li>Wat mag er niet misgaan terwijl je eraan werkt?</li></ol>' +
-      '<p>Elk plan is een aanname: dat jullie werk tot het resultaat leidt, blijkt pas als de cijfers bewegen. Zet die aanname in de hypothese.</p>' +
+      '<p>Elk plan is een aanname: of jullie werk tot het resultaat leidt, blijkt pas als de cijfers bewegen. Leg daarom bij de mijlpalen vast wat jullie leren en wat je besluit: doorgaan, bijsturen of stoppen.</p>' +
       (GENERATOR_URL ? '<p>Hulp bij het formuleren? De <a href="' + esc(GENERATOR_URL) + '" target="_blank" rel="noopener">PI Outcome Generator</a> maakt met Claude een voorstel van je antwoorden op de vijf vragen.</p>' : '') +
       '</div>';
   }
@@ -858,8 +871,8 @@
   function renderQuality() {
     var root = $('qcRoot'); if (!root || !S.qc || !S.qc.open) return;
     var outs = sortedOutcomes().map(function (o) { return { o: o, q: qualityScore(o) }; });
-    outs.sort(function (a, b) { return (a.q.n / a.q.of) - (b.q.n / b.q.of) || num(a.o.order) - num(b.o.order); });
-    var full = outs.filter(function (x) { return x.q.n === x.q.of; }).length;
+    outs.sort(function (a, b) { return (a.q.inh.n / a.q.inh.of) - (b.q.inh.n / b.q.inh.of) || (a.q.n / a.q.of) - (b.q.n / b.q.of) || num(a.o.order) - num(b.o.order); });
+    var full = outs.filter(function (x) { return x.q.inh.n === x.q.inh.of; }).length, both = outs.filter(function (x) { return x.q.n === x.q.of; }).length;
     var miss = {}; outs.forEach(function (x) { x.q.list.forEach(function (c) { if (!c.ok) miss[c.l] = (miss[c.l] || 0) + 1; }); });
     var top = Object.keys(miss).sort(function (a, b) { return miss[b] - miss[a]; }).slice(0, 3);
     var keepGuide = root.querySelector('.qcguide'), guideOpen = keepGuide ? keepGuide.open : false;
@@ -867,12 +880,12 @@
       '<header class="rvhead"><div><h2 id="qcTitle">Kwaliteit van de outcomes</h2><p class="sub">Het bord toetst de formulering automatisch. Of de inhoud klopt, bepaal je samen.</p></div>' +
       '<div class="rvtools"><button type="button" class="x" data-qc="close" aria-label="Sluiten">' + X_ICON + '</button></div></header>' +
       '<div class="qcbody">' +
-      (outs.length ? '<p class="qcsum"><b>' + full + ' van ' + outs.length + '</b> PI-outcomes halen alle punten.' +
+      (outs.length ? '<p class="qcsum"><b>' + full + ' van ' + outs.length + '</b> PI-outcomes zijn inhoudelijk in orde' + (full ? ', waarvan ' + both + ' ook compleet' : '') + '.' +
         (top.length ? ' Het vaakst gemist: ' + top.map(function (l) { return esc(l.charAt(0).toLowerCase() + l.slice(1)) + ' (' + miss[l] + '×)'; }).join(', ') + '.' : '') + '</p>' : '') +
       '<details class="qcguide"' + (guideOpen || !outs.length ? ' open' : '') + '><summary>Hoe schrijf je een goede outcome?</summary>' + guideHtml() + '</details>' +
       (outs.length ? '<ul class="qcl">' + outs.map(function (x) {
         var todo = x.q.list.filter(function (c) { return !c.ok; });
-        return '<li><button type="button" class="qco" data-qc="open" data-id="' + esc(x.o.id) + '"><span class="qct"><b>' + esc(x.o.title || '(zonder titel)') + '</b>' + (x.o.owner ? '<small>' + esc(x.o.owner) + '</small>' : '') + '</span>' + qualityBadge(x.o) + '</button>' +
+        return '<li><button type="button" class="qco" data-qc="open" data-id="' + esc(x.o.id) + '"><span class="qct"><b>' + esc(x.o.title || '(zonder titel)') + '</b>' + (x.o.owner ? '<small>' + esc(x.o.owner) + '</small>' : '') + '</span><span class="qcb">' + qualityBadge(x.o) + '</span>' + '</button>' +
           (todo.length ? '<ul class="qctodo">' + todo.map(function (c) { return '<li>' + esc(c.l) + '</li>'; }).join('') + '</ul>' : '<p class="qcok">Alles in orde.</p>') + '</li>';
       }).join('') + '</ul>' : '<p class="empty">Nog geen PI-outcomes op het bord.</p>') +
       '</div></section>';
@@ -1225,7 +1238,6 @@
           (goals.length ? '' : '<p class="note">Nog geen OGSM-doelen. Vul ze in via PI-instellingen › OGSM.</p>') +
           '<label class="field">CIO Office-doel (optioneel)<select id="o-cio" data-f="cioRef"' + ro + '>' + opt('', 'Geen, direct aan het OGSM-doel', o.cioRef || '') + goalList('cio').map(function (g) { return opt(g.id, (g.code ? g.code + ' · ' : '') + (g.title || ''), o.cioRef || ''); }).join('') + '</select></label>' +
           (goalList('cio').length ? '' : '<p class="note">Nog geen CIO Office-doelen. Vul ze in via PI-instellingen.</p>') + '</div>') +
-        '<label class="field">Hypothese<textarea class="prose" id="o-hyp" data-f="hypothesis" rows="3" placeholder="Wij geloven dat [aanpak] leidt tot [resultaat]. We weten dat het werkt als [meetbaar signaal]."' + ro + '>' + esc(o.hypothesis || '') + '</textarea></label>' +
         '<div class="three"><label class="field">Commitment<select id="o-commit" data-f="commitment"' + ro + '>' + opt('committed', 'Committed', o.commitment || 'committed') + opt('stretch', 'Stretch (uncommitted)', o.commitment || 'committed') + '</select></label>' +
         '<label class="field">BV gepland (1–10)<input id="o-bvp" data-f="bvPlanned" type="number" min="1" max="10" value="' + esc(o.bvPlanned == null ? '' : o.bvPlanned) + '"' + ro + '></label>' +
         '<label class="field">BV werkelijk (bij I&amp;A)<input id="o-bva" data-f="bvActual" type="number" min="0" max="10" value="' + esc(o.bvActual == null ? '' : o.bvActual) + '"' + ro + '></label></div>' +
@@ -1740,7 +1752,6 @@
       var c1 = '<section class="sbox"><div class="otop"><span class="pill h-' + st.health + '">' + HEALTH[st.health] + '</span>' + (o.commitment === 'stretch' ? '<span class="tag">Stretch</span>' : '') + '</div>' +
         '<div class="bar"><div class="fill f-' + st.health + '" style="width:' + st.pct + '%"></div><div class="exp" style="left:' + st.expected + '%"></div></div>' +
         '<span class="meta"><span class="num" style="color:var(--ink)">' + st.pct + '%</span> gerealiseerd · verwacht ' + st.expected + '%</span>' +
-        (o.hypothesis ? '<p class="hyp"><span class="lbl">Hypothese</span>' + esc(o.hypothesis) + '</p>' : '') +
         '<ul class="krs">' + krs.map(function (k) { var p = krPct(k), u = k.unit || ''; return '<li><span class="kt">' + hiNums(k.text) + '</span><span class="kv"><span class="bar thin"><span class="fill" style="display:block;width:' + p + '%;background:var(--muted)"></span></span><span class="num">' + esc(num(k.current) + u + ' / ' + num(k.target) + u) + '</span></span></li>'; }).join('') + '</ul>' +
         '<div class="sci"><h3>Check-in</h3>' + (last ? '<p class="meta">Vorige: <span class="conf c-' + confClass(last.confidence) + '">' + num(last.confidence) + '/5</span> ' + esc(agoLabel(daysSince(last.date))) + (last.note ? ' · “' + esc(last.note) + '”' : '') + '</p>' : '<p class="meta">Nog geen check-in.</p>') +
         (thisWeek ? '<p class="okmsg">Deze week al ingecheckt.</p>' : '') +

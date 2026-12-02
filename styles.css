@@ -254,8 +254,6 @@ body.is-dragging .cell .add{opacity:0}
 .tag.k-lagging{background:var(--plan-bg);color:var(--plan)}
 .tag.d-continue{background:var(--ok-bg);color:var(--ok)} .tag.d-adjust{background:var(--watch-bg);color:var(--watch)} .tag.d-stop{background:var(--bad-bg);color:var(--bad)}
 .ocell > .tag{align-self:flex-start}
-.hyp{margin:0;font-size:13px;line-height:1.45;color:var(--ink);font-style:italic;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
-.hyp .lbl{display:block;font-style:normal;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
 .warn{margin:0;font-size:12px;color:var(--watch);font-weight:500}
 .confbox{display:flex;flex-direction:column;gap:4px;padding-top:8px;border-top:1px solid var(--line)}
 .confrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -712,3 +710,5 @@ body.exporting .absocell .btn{display:none}
 /* Meestal aan, af en toe kort uit of gedimd */
 @keyframes xm-flicker{0%,61%,66%,83%,100%{opacity:1}62%,64%{opacity:.15}84%{opacity:.45}}
 @keyframes xm-glow{0%,100%{opacity:1}50%{opacity:.7}}
+.qcb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+.oqlist li.qgh{display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-top:6px}
