@@ -167,6 +167,7 @@ const shot = process.argv.includes('--shot');
     try {
       assert(await page.locator('.abstrack .absbar').count() === 3, 'niet drie afwezigheidsbalkjes');
       assert(await page.locator('.abstrack .absband').count() === 1, 'schoolvakantie-band ontbreekt');
+      assert(await page.locator('.absband .xmas .xm-light').count() >= 5, 'kerstboom met lampjes ontbreekt bij de kerstvakantie');
       assert(await page.locator('.row.head .abscnt').count() >= 1, 'teller afwezig in iteratiekop ontbreekt');
       await page.waitForTimeout(150);
       assert(await page.locator('#calLines .holshade').count() === 1, 'arcering feestdag ontbreekt');

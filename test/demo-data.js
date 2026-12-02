@@ -54,7 +54,7 @@
       { id: 'a2', kind: 'vakantie', name: 'Voorbeeld B', start_date: iso(new Date(today.getTime() + 8 * 864e5)), end_date: iso(new Date(today.getTime() + 20 * 864e5)) },
       { id: 'a3', kind: 'afwezig', name: 'Voorbeeld C', start_date: iso(new Date(today.getTime() - 3 * 864e5)), end_date: iso(new Date(today.getTime() - 1 * 864e5)) },
       { id: 'fd1', kind: 'feestdag', name: 'Feestdag', start_date: iso(new Date(today.getTime() + 15 * 864e5)), end_date: iso(new Date(today.getTime() + 15 * 864e5)) },
-      { id: 'sv1', kind: 'schoolvakantie', name: 'Schoolvakantie', start_date: iso(new Date(today.getTime() + 30 * 864e5)), end_date: iso(new Date(today.getTime() + 38 * 864e5)) }
+      { id: 'sv1', kind: 'schoolvakantie', name: 'Kerstvakantie', start_date: iso(new Date(today.getTime() + 30 * 864e5)), end_date: iso(new Date(today.getTime() + 38 * 864e5)) }
     ],
     decisions: [
       { id: 'd1', kind: 'needed', title: 'Welke teams starten met flow-dashboards?', notes: '', owner: 'Voorbeeld A', due: iso(new Date(today.getTime() + 5 * 864e5)), outcome_ref: 'o1', sort_order: 1 },

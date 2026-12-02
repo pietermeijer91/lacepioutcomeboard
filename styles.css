@@ -10,6 +10,7 @@
   --done:#4A23B8; --done-bg:#F1ECFF; --done-bar:#6236D9;
   --m-fixed:#2B2F38; --m-learn:#2563C9; --m-sync:#D9822B; --m-release:#6A9A24;
   --track:#E9ECF1; --shadow:0 12px 40px rgba(22,24,29,.18);
+  --xm-tree:#2F7D4A; --xm-trunk:#8A5A2B; --xm-star:#E8B100; --xm-l1:#E5484D; --xm-l2:#F5C400; --xm-l3:#3E8EF7;
   --note-need:#FFF4C2; --note-need-bd:#E2C044; --note-risk:#F6D5D5; --note-risk-bd:#C2575A; --note-ok:#DCEBC0; --note-ok-bd:#7E9F3A; --note-ink:#16181D;
   --f-sans:'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --f-mono:'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
@@ -25,6 +26,7 @@
   --done:#CDBEFF; --done-bg:#2A2348; --done-bar:#B39DFF;
   --m-fixed:#D5D9E2; --m-learn:#6EA0F5; --m-sync:#F0A35E; --m-release:#9CCB5A;
   --track:#2C313B; --shadow:0 12px 40px rgba(0,0,0,.5); color-scheme:dark;
+  --xm-tree:#4CAF6E; --xm-trunk:#B07A44; --xm-star:#FFD43B; --xm-l1:#FF6B70; --xm-l2:#FFD43B; --xm-l3:#6EA8FF;
   --note-need:#3B3417; --note-need-bd:#C9A93A; --note-risk:#3D2021; --note-risk-bd:#D06A6E; --note-ok:#243219; --note-ok-bd:#8DB54B; --note-ink:#E8EAF0;
 }}
 :root[data-theme="dark"]{
@@ -38,6 +40,7 @@
   --done:#CDBEFF; --done-bg:#2A2348; --done-bar:#B39DFF;
   --m-fixed:#D5D9E2; --m-learn:#6EA0F5; --m-sync:#F0A35E; --m-release:#9CCB5A;
   --track:#2C313B; --shadow:0 12px 40px rgba(0,0,0,.5); color-scheme:dark;
+  --xm-tree:#4CAF6E; --xm-trunk:#B07A44; --xm-star:#FFD43B; --xm-l1:#FF6B70; --xm-l2:#FFD43B; --xm-l3:#6EA8FF;
   --note-need:#3B3417; --note-need-bd:#C9A93A; --note-risk:#3D2021; --note-risk-bd:#D06A6E; --note-ok:#243219; --note-ok-bd:#8DB54B; --note-ink:#E8EAF0;
 }
 *{box-sizing:border-box}
@@ -687,3 +690,19 @@ body.exporting .absocell .btn{display:none}
 .qct small{color:var(--muted);font-size:12px}
 .qctodo{margin:4px 0 0 6px;padding-left:18px;font-size:13px;color:var(--muted)}
 .qcok{margin:4px 0 0 6px;font-size:13px;color:var(--ok)}
+
+/* Kerstboom bij de kerstvakantie */
+.absband .xmas{display:block;margin-top:4px;position:sticky;left:4px}
+.xmas .xm-tree{fill:var(--xm-tree)}
+.xmas .xm-trunk{fill:var(--xm-trunk)}
+.xmas .xm-star{fill:var(--xm-star)}
+.xmas .xm-light.l1{fill:var(--xm-l1)}
+.xmas .xm-light.l2{fill:var(--xm-l2)}
+.xmas .xm-light.l3{fill:var(--xm-l3)}
+@media (prefers-reduced-motion:no-preference){
+  .xmas .xm-light{animation:xm-flicker 7s infinite steps(1,end)}
+  .xmas .xm-star{animation:xm-glow 4s ease-in-out infinite}
+}
+/* Meestal aan, af en toe kort uit of gedimd */
+@keyframes xm-flicker{0%,61%,66%,83%,100%{opacity:1}62%,64%{opacity:.15}84%{opacity:.45}}
+@keyframes xm-glow{0%,100%{opacity:1}50%{opacity:.7}}
