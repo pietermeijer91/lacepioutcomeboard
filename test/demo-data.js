@@ -28,7 +28,7 @@
     outcomes: [
       { id: 'o1', title: 'Flow-metrics zichtbaar per team', owner: 'Voorbeeld B', sort_order: 1, ogsm_ref: 'g1', ogsm_extra: ['g2'], cio_ref: 'c1', checks: { invloed: true, termijn: true, meetbaar: true, capaciteit: true, eerstestap: true }, commitment: 'committed', bv_planned: 8, bv_actual: null,
         hypothesis: 'Wij geloven dat flow-metrics per team leiden tot betere keuzes in PI Planning. We weten dat het werkt als teams de cijfers gebruiken in hun sync.',
-        krs: [{ id: 'k1', text: '6 teams met een flow-dashboard', kind: 'lagging', start: 0, target: 6, current: 2, unit: '' },
+        krs: [{ id: 'k1', text: '6 teams met een flow-dashboard', kind: 'lagging', curve: 'late', start: 0, target: 6, current: 2, unit: '' },
               { id: 'k2', text: 'Teams die lead time meten', kind: 'leading', start: 20, target: 80, current: 35, unit: '%' }],
         contribs: [{ id: 'c1', owner: 'Voorbeeld A', text: 'Dashboard in Jira' }, { id: 'c2', owner: 'Voorbeeld B', text: 'Coaching teams' }],
         checkins: [{ id: 'ci1', date: daysAgo(14), confidence: 4, note: 'Goede start', by: 'Voorbeeld A' }, { id: 'ci2', date: daysAgo(5), confidence: 3, note: 'Data uit Jira onvolledig', by: 'Voorbeeld A' }],
