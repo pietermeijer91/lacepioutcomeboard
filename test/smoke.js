@@ -96,6 +96,24 @@ const shot = process.argv.includes('--shot');
     assert(await page.locator('.row.focus .krs.mini li').count() >= 1, 'key results ontbreken in compacte weergave');
   });
 
+  await check('verloop key result: pas aan het eind verlaagt de verwachting', async () => {
+    const exp = async () => Number(/verwacht (\d+)%/.exec(await page.locator('[data-oid="o1"] .meta').first().innerText())[1]);
+    const late = await exp();
+    await page.click('button[data-act="edit"][data-id="o1"]');
+    const sel = page.locator('#krList select[data-kr="k1"][data-kf="curve"]');
+    assert((await sel.inputValue()) === 'late', 'demodata: k1 staat niet op Pas aan het eind');
+    await sel.selectOption('');
+    await page.waitForTimeout(100);
+    await page.click('.dhead [data-d="close"]');
+    const even = await exp();
+    assert(even > late, 'verwachting niet hoger bij Gelijkmatig: ' + late + ' → ' + even);
+    await page.click('button[data-act="edit"][data-id="o1"]');
+    await page.locator('#krList select[data-kr="k1"][data-kf="curve"]').selectOption('late');
+    await page.waitForTimeout(100);
+    await page.click('.dhead [data-d="close"]');
+    assert((await exp()) === late, 'terugzetten naar Pas aan het eind werkt niet');
+  });
+
   await check('exporteren als afbeelding', async () => {
     if (!lib) return;
     await page.click('#exportMenu > summary');
