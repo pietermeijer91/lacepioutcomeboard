@@ -42,7 +42,7 @@
   var VIEW_KEY = 'lace-pi-view-v1';
 
   /* Kolomnamen in de database <-> veldnamen in de app */
-  var KEYMAP = { order: 'sort_order', row: 'row_ref', createdAt: 'created_at', updatedAt: 'updated_at', updatedBy: 'updated_by', piStart: 'pi_start', iterationWeeks: 'iteration_weeks', piName: 'pi_name', contrib: 'contrib_ref', iterationCount: 'iteration_count', ipIteration: 'ip_iteration', bvPlanned: 'bv_planned', bvActual: 'bv_actual', outcome: 'outcome_ref', milestone: 'milestone_ref', dependsOn: 'depends_on', ogsmRef: 'ogsm_ref', ogsmExtra: 'ogsm_extra', cioRef: 'cio_ref', nextPiName: 'next_pi_name' };
+  var KEYMAP = { startDate: 'start_date', endDate: 'end_date', order: 'sort_order', row: 'row_ref', createdAt: 'created_at', updatedAt: 'updated_at', updatedBy: 'updated_by', piStart: 'pi_start', iterationWeeks: 'iteration_weeks', piName: 'pi_name', contrib: 'contrib_ref', iterationCount: 'iteration_count', ipIteration: 'ip_iteration', bvPlanned: 'bv_planned', bvActual: 'bv_actual', outcome: 'outcome_ref', milestone: 'milestone_ref', dependsOn: 'depends_on', ogsmRef: 'ogsm_ref', ogsmExtra: 'ogsm_extra', cioRef: 'cio_ref', nextPiName: 'next_pi_name' };
   var REVMAP = {}; Object.keys(KEYMAP).forEach(function (k) { REVMAP[KEYMAP[k]] = k; });
   function toRow(o) { var r = {}; Object.keys(o).forEach(function (k) { r[KEYMAP[k] || k] = o[k]; }); return r; }
   function fromRow(r) { var o = {}; Object.keys(r).forEach(function (k) { if (k !== 'id') o[REVMAP[k] || k] = r[k]; }); return o; }
@@ -134,7 +134,7 @@
   }
 
   /* ---------- weergave ---------- */
-  function renderAll() { renderHeader(); renderViews(); setLive(); syncDrawer(); renderReview(); }
+  function renderAll() { renderHeader(); renderViews(); setLive(); syncDrawer(); renderReview(); renderAbsPanel(); }
 
   function renderHeader() {
     var T = timeInfo();
@@ -268,12 +268,52 @@
 
   function ownerChip(g, cls) { return g && g.owner ? '<span class="ogowner' + (cls ? ' ' + cls : '') + '" title="Eigenaar: ' + esc(g.owner) + '"><span class="ini" aria-hidden="true">' + esc(initials(g.owner)) + '</span>' + esc(String(g.owner).trim().split(/\s+/)[0]) + '</span>' : ''; } // voornaam zichtbaar, volledige naam bij aanwijzen
   function initials(n) { return String(n).trim().split(/\s+/).filter(Boolean).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); }
+  /* ---------- vakanties en feestdagen ---------- */
+  var ABS = { vakantie: 'Vakantie', afwezig: 'Afwezig', feestdag: 'Feestdag', schoolvakantie: 'Schoolvakantie' };
+  function absList() { return Object.keys(S.absences || {}).map(function (id) { return Object.assign({ id: id }, S.absences[id]); }).filter(function (a) { return a.startDate && a.endDate; }).sort(function (a, b) { return String(a.startDate).localeCompare(String(b.startDate)) || String(a.name).localeCompare(String(b.name)); }); }
+  function dayOf(str, T) { var p = String(str).split('-'); return Math.round((new Date(+p[0], +p[1] - 1, +p[2]) - T.start) / 86400000); }
+  // Personen die in iteratie i (een deel van de tijd) afwezig zijn
+  function awayIn(i, T) {
+    if (S.absencesMissing) return null;
+    var len = T.piDays / T.iters.length, a0 = i * len, a1 = a0 + len - 1, names = {};
+    absList().forEach(function (a) { if (a.kind !== 'vakantie' && a.kind !== 'afwezig') return; var d0 = dayOf(a.startDate, T), d1 = dayOf(a.endDate, T); if (d1 >= a0 && d0 <= a1) names[String(a.name).trim() || '?'] = 1; });
+    var n = Object.keys(names); return n.length ? { n: n.length, names: n } : null;
+  }
+  function absDates(a) {
+    function f(x) { var p = String(x).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }); }
+    return a.startDate === a.endDate ? f(a.startDate) : f(a.startDate) + ' – ' + f(a.endDate);
+  }
+  // Eén rij onder de iteratiekoppen met balkjes per afwezigheid, schoolvakanties als achtergrondband
+  function absRow(T) {
+    if (S.absencesMissing) return '';
+    var items = absList().map(function (a) { return { a: a, d0: Math.max(0, dayOf(a.startDate, T)), d1: Math.min(T.piDays - 1, dayOf(a.endDate, T)) }; }).filter(function (x) { return x.d1 >= 0 && x.d0 <= T.piDays - 1 && x.d1 >= x.d0; });
+    function pos(x) { return 'left:' + (x.d0 / T.piDays * 100).toFixed(3) + '%;width:' + ((x.d1 - x.d0 + 1) / T.piDays * 100).toFixed(3) + '%'; }
+    var bands = items.filter(function (x) { return x.a.kind === 'schoolvakantie'; }).map(function (x) {
+      return '<button type="button" class="absband" data-act="abs" data-id="' + esc(x.a.id) + '" style="' + pos(x) + '" title="' + esc(x.a.name + ' (school, regio Midden) · ' + absDates(x.a)) + '"><span>' + esc(x.a.name) + '</span></button>';
+    }).join('');
+    var hols = items.filter(function (x) { return x.a.kind === 'feestdag'; }).map(function (x) {
+      return '<button type="button" class="abshol" data-act="abs" data-id="' + esc(x.a.id) + '" style="' + pos(x) + '" title="' + esc(x.a.name + ' · ' + absDates(x.a)) + '"><span>' + esc(x.a.name) + '</span></button>';
+    }).join('');
+    // Balkjes per persoon, overlap op aparte lagen
+    var lanes = [], bars = '';
+    items.filter(function (x) { return x.a.kind === 'vakantie' || x.a.kind === 'afwezig'; }).forEach(function (x) {
+      var l = 0; while (lanes[l] != null && lanes[l] >= x.d0) l++; lanes[l] = x.d1;
+      bars += '<button type="button" class="absbar k-' + esc(x.a.kind) + '" data-act="abs" data-id="' + esc(x.a.id) + '" style="' + pos(x) + ';top:' + (26 + l * 30) + 'px" title="' + esc(x.a.name + ' · ' + ABS[x.a.kind] + ' · ' + absDates(x.a)) + '"><span>' + esc((x.d1 - x.d0 < 5 ? initials(x.a.name || '?') : x.a.name) || '?') + '</span></button>'; // korte afwezigheid: initialen
+    });
+    var hgt = 26 + Math.max(1, lanes.length) * 30 + 6;
+    return '<div class="ogroup absgroup"><div class="ogcell abslabel"><b>Vakanties</b><span class="ogsub">en feestdagen</span></div><div class="ogrows"><div class="cgroup"><div class="ogcell ciocell cio-skip" aria-hidden="true"></div><div class="ogrows">' +
+      '<div class="row absrowx"><div class="ocell absocell">' + (S.readOnly ? '' : '<button type="button" class="btn ghost small" data-act="absnew">+ Vakantie of afwezig</button>') + '</div>' +
+      '<div class="abstrack" style="grid-column:2 / -1;height:' + hgt + 'px">' + bands + hols + bars + (lanes.length ? '' : '<span class="absempty">Nog geen vakanties ingepland</span>') + '</div></div>' +
+      '</div></div></div></div>';
+  }
   function renderBoard() {
     if (!S.ready) { $('board').innerHTML = '<div class="empty">Bord laden…</div>'; return; }
     var T = timeInfo(), ms = msList(), outs = sortedOutcomes(), fid = focusId(outs);
     var h = '<div class="ogroup head"><div class="ogh">OGSM-doel</div><div class="ogrows"><div class="cgroup head"><div class="ogh">CIO Office-doel</div><div class="ogrows"><div class="row head"><div>LACE PI-outcome</div>' + T.iters.map(function (it, i) {
-      return '<div class="it' + (i === T.nowIdx ? ' now' : '') + '">' + esc(it.name) + (i === T.nowIdx ? '<span class="nowpill">Nu</span>' : '') + '<span class="dates">' + esc(it.dates) + '</span></div>';
-    }).join('') + '</div></div></div></div></div>';
+      var na = awayIn(i, T);
+      return '<div class="it' + (i === T.nowIdx ? ' now' : '') + '">' + esc(it.name) + (i === T.nowIdx ? '<span class="nowpill">Nu</span>' : '') + '<span class="dates">' + esc(it.dates) + '</span>' +
+        (na ? '<span class="abscnt" title="' + esc(na.names.join(', ')) + '">' + na.n + ' afwezig</span>' : '') + '</div>';
+    }).join('') + '</div></div></div></div></div>' + absRow(T);
 
     if (!outs.length) h += '<div class="empty"><b>Nog geen PI-outcomes.</b> Voeg de eerste toe met “+ PI-outcome”. Daarna kun je key results en mijlpalen per iteratie toevoegen.</div>';
 
@@ -340,7 +380,7 @@
     renderParking();
     $('board').innerHTML = h + '<svg class="deps" aria-hidden="true"><defs>' +
       '<marker id="dep-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" class="dep-head"></path></marker>' +
-      '<marker id="dep-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" class="dep-head bad"></path></marker></defs><g id="ogLines"></g><g id="depLines"></g></svg>';
+      '<marker id="dep-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" class="dep-head bad"></path></marker></defs><g id="calLines"></g><g id="ogLines"></g><g id="depLines"></g></svg>';
     drawDeps();
     var qi = $('qaddInput');
     if (qi && S.quick) { qi.value = S.quick.text || ''; S.quickFocusing = true; qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (e) {} S.quickFocusing = false; }
@@ -368,6 +408,18 @@
       var board = $('board'), g = $('depLines'), svg = board && board.querySelector('svg.deps'); if (!g || !svg) return;
       svg.setAttribute('width', board.scrollWidth); svg.setAttribute('height', board.scrollHeight);
       var br0 = board.getBoundingClientRect(), og = '';
+      // Feestdagen: lichte arcering over de hele hoogte van het bord
+      var cal = '', tr = board.querySelector('.abstrack'), cg = $('calLines');
+      if (tr && cg) {
+        var trr = tr.getBoundingClientRect(), T0 = timeInfo();
+        absList().forEach(function (a) {
+          if (a.kind !== 'feestdag') return;
+          var d0 = Math.max(0, dayOf(a.startDate, T0)), d1 = Math.min(T0.piDays - 1, dayOf(a.endDate, T0)); if (d1 < d0) return;
+          var x = trr.left - br0.left + d0 / T0.piDays * trr.width, w = Math.max(3, (d1 - d0 + 1) / T0.piDays * trr.width), y = trr.top - br0.top;
+          cal += '<rect class="holshade" x="' + f1(x) + '" y="' + f1(y) + '" width="' + f1(w) + '" height="' + f1(board.scrollHeight - y) + '"></rect>';
+        });
+      }
+      if (cg) cg.innerHTML = cal;
       board.querySelectorAll('[data-og],[data-cio]').forEach(function (blk) {
         var gid = blk.dataset.og || blk.dataset.cio, isOg = !!blk.dataset.og, r0 = blk.getBoundingClientRect();
         if (!isOg && gid === '_none') return; // geen CIO Office-doel: lijnen lopen direct van het OGSM-doel naar de outcomes
@@ -438,6 +490,7 @@
       var e = res.error;
       if (/checks/.test(e.message || '')) { toast('De outcome-check is nog niet geactiveerd. Voer supabase/migrations/008_outcome_check.sql uit in Supabase.'); return; }
       if (/parked|next_pi_name/.test(e.message || '')) { toast('De parkeerplaats is nog niet geactiveerd. Voer supabase/migrations/010_parkeerplaats.sql uit in Supabase.'); return; }
+      if (/absences/.test(e.message || '')) { toast('Vakanties zijn nog niet geactiveerd. Voer supabase/migrations/015_vakanties.sql uit in Supabase.'); return; }
       if (/decisions/.test(e.message || '')) { toast('Het Management Review-bord is nog niet geactiveerd. Voer supabase/migrations/014_review_bord.sql uit in Supabase.'); return; }
       if (/owner/.test(e.message || '') && /outcomes/.test(e.message || '')) { toast('Eigenaar bij outcomes is nog niet geactiveerd. Voer supabase/migrations/013_outcome_eigenaar.sql uit in Supabase.'); return; }
       if (/owner/.test(e.message || '') && /ogsm/.test(e.message || '')) { toast('Eigenaar bij doelen is nog niet geactiveerd. Voer supabase/migrations/012_ogsm_eigenaar.sql uit in Supabase.'); return; }
@@ -453,7 +506,7 @@
     }
   }
   function track(promise) { saving++; setLive(); return Promise.resolve(promise).then(check, function () { toast('Opslaan mislukt. Controleer je verbinding en probeer het opnieuw.'); }).then(function () { saving--; setLive(); }); }
-  function storeFor(col) { return col === 'outcomes' ? S.outcomes : col === 'tasks' ? S.tasks : col === 'ogsm' ? S.ogsm : col === 'decisions' ? (S.decisions || (S.decisions = {})) : S.milestones; }
+  function storeFor(col) { return col === 'outcomes' ? S.outcomes : col === 'tasks' ? S.tasks : col === 'ogsm' ? S.ogsm : col === 'decisions' ? (S.decisions || (S.decisions = {})) : col === 'absences' ? (S.absences || (S.absences = {})) : S.milestones; }
   function queue(col, id, patch, delay) {
     var k = col + '/' + id;
     var p = pending[k] || (pending[k] = { col: col, id: id, patch: {}, t: null });
@@ -464,6 +517,7 @@
     p.t = setTimeout(function () { flush(k); }, delay == null ? 450 : delay);
     renderHeader(); renderViews(); setLive();
     if (col === 'decisions') renderReview();
+    if (col === 'absences') renderAbsPanel();
   }
   function flush(k) {
     var p = pending[k]; if (!p) return; delete pending[k]; clearTimeout(p.t);
@@ -587,10 +641,65 @@
     else if (a === 'focus') { setFocus(id); renderViews(); }
     else if (a === 'unfocus') { setFocus('__none__'); renderViews(); }
     else if (a === 'review') { openReview(b.dataset.id); }
+    else if (a === 'abs') { openAbs(b.dataset.id); }
+    else if (a === 'absnew') { openAbs(); }
     else if (a === 'addms' && S.ready && !S.readOnly) { S.quick = { row: b.dataset.row, iter: num(b.dataset.iter), contrib: b.dataset.contrib || '', text: '' }; renderViews(); }
   });
   $('btnAddOutcome').addEventListener('click', function () { if (S.ready && !S.readOnly) addOutcome(); });
   $('btnView').addEventListener('click', function () { S.expandAll = !S.expandAll; saveView(); renderViews(); });
+
+  /* ---------- vakanties: paneel om toe te voegen en te wijzigen ---------- */
+  S.ab = { open: false, edit: null };
+  function openAbs(id) { S.ab.open = true; S.ab.edit = id || null; renderAbsPanel(true); var f = $('abRoot').querySelector(id ? '#abName' : '#abName'); if (f) f.focus(); }
+  function closeAbs() { S.ab.open = false; S.ab.edit = null; $('abRoot').innerHTML = ''; var b = $('btnAbs'); if (b) b.focus(); }
+  function renderAbsPanel(force) {
+    var root = $('abRoot'); if (!root || !S.ab.open) return;
+    if (S.absencesMissing) { root.innerHTML = '<div class="scrim rvscrim" data-ab="close"></div><section class="rvpanel abpanel" role="dialog" aria-modal="true" aria-label="Vakanties"><header class="rvhead"><h2>Vakanties</h2><button type="button" class="x" data-ab="close" aria-label="Sluiten">' + X_ICON + '</button></header><p class="empty">Vakanties zijn nog niet geactiveerd. Voer <code>supabase/migrations/015_vakanties.sql</code> uit in Supabase.</p></section>'; return; }
+    var e = S.ab.edit && S.absences[S.ab.edit] ? Object.assign({ id: S.ab.edit }, S.absences[S.ab.edit]) : null;
+    var ae = document.activeElement, inForm = ae && root.contains(ae) && ae.closest && ae.closest('.abform');
+    if (force || !root.firstChild || !inForm) {
+      var ro = S.readOnly ? ' disabled' : '';
+      root.innerHTML = '<div class="scrim rvscrim" data-ab="close"></div><section class="rvpanel abpanel" role="dialog" aria-modal="true" aria-labelledby="abTitle">' +
+        '<header class="rvhead"><div><h2 id="abTitle">Vakanties en feestdagen</h2><p class="sub">Wie is wanneer weg? Feestdagen en schoolvakanties (regio Midden) staan er al in.</p></div><button type="button" class="x" data-ab="close" aria-label="Sluiten">' + X_ICON + '</button></header>' +
+        '<div class="abbody"><form class="abform" id="abForm"><h3>' + (e ? 'Wijzigen' : 'Toevoegen') + '</h3>' +
+        '<label class="field">' + (e && (e.kind === 'feestdag' || e.kind === 'schoolvakantie') ? 'Naam' : 'Wie') + '<input id="abName" type="text" required autocomplete="off" placeholder="Naam" value="' + esc(e ? e.name : '') + '"' + ro + '></label>' +
+        '<div class="two"><label class="field">Van<input id="abStart" type="date" required value="' + esc(e ? e.startDate : '') + '"' + ro + '></label><label class="field">Tot en met<input id="abEnd" type="date" required value="' + esc(e ? e.endDate : '') + '"' + ro + '></label></div>' +
+        '<label class="field">Soort<select id="abKind"' + ro + '>' + Object.keys(ABS).map(function (k) { return opt(k, ABS[k], e ? e.kind : 'vakantie'); }).join('') + '</select></label>' +
+        '<p class="warn" id="abMsg" role="alert" hidden></p>' +
+        (S.readOnly ? '' : '<div class="rvedit-foot">' + (e ? '<button type="button" class="btn ghost danger" data-ab="del">Verwijderen</button>' : '<span></span>') + '<span class="abfoot">' + (e ? '<button type="button" class="btn ghost" data-ab="new">Annuleren</button>' : '') + '<button type="submit" class="btn primary">' + (e ? 'Opslaan' : 'Toevoegen') + '</button></span></div>') + '</form>' +
+        '<div class="ablist" id="abList"></div></div></section>';
+    }
+    var groups = [['Vakanties en afwezig', ['vakantie', 'afwezig']], ['Feestdagen', ['feestdag']], ['Schoolvakanties regio Midden', ['schoolvakantie']]];
+    var today = todayIso();
+    $('abList').innerHTML = groups.map(function (g) {
+      var xs = absList().filter(function (a) { return g[1].indexOf(a.kind) >= 0 && a.endDate >= today; });
+      return '<section><h3>' + esc(g[0]) + ' <span class="cnt">' + xs.length + '</span></h3>' + (xs.length ? '<ul>' + xs.map(function (a) {
+        return '<li><button type="button" class="abitem k-' + esc(a.kind) + (a.id === S.ab.edit ? ' sel' : '') + '" data-ab="edit" data-id="' + esc(a.id) + '"><b>' + esc(a.name || '?') + '</b><span>' + esc(absDates(a)) + (a.kind === 'afwezig' ? ' · afwezig' : '') + '</span></button></li>';
+      }).join('') + '</ul>' : '<p class="note">Nog niets gepland.</p>') + '</section>';
+    }).join('');
+  }
+  function saveAbs() {
+    var name = $('abName').value.trim(), s0 = $('abStart').value, s1 = $('abEnd').value, k = $('abKind').value, m = $('abMsg');
+    if (!name || !s0 || !s1) { m.hidden = false; m.textContent = 'Vul naam, van en tot en met in.'; return; }
+    if (s1 < s0) { m.hidden = false; m.textContent = '‘Tot en met’ ligt voor ‘Van’.'; return; }
+    if (S.ab.edit && S.absences[S.ab.edit]) { queue('absences', S.ab.edit, { name: name, startDate: s0, endDate: s1, kind: k }, 0); toast('Opgeslagen.'); }
+    else { insert('absences', rid('a'), Object.assign({ kind: k, name: name, startDate: s0, endDate: s1 }, meta())); toast(ABS[k] + ' toegevoegd.'); }
+    S.ab.edit = null; renderAll(); renderAbsPanel(true); var f = $('abName'); if (f) f.focus();
+  }
+  $('btnAbs').addEventListener('click', function () { if (S.ready) openAbs(); });
+  $('abRoot').addEventListener('submit', function (e) { e.preventDefault(); if (!S.readOnly) saveAbs(); });
+  $('abRoot').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ab]'); if (!b) return;
+    var a = b.dataset.ab;
+    if (a === 'close') closeAbs();
+    else if (a === 'edit') { S.ab.edit = b.dataset.id; renderAbsPanel(true); $('abName').focus(); }
+    else if (a === 'new') { S.ab.edit = null; renderAbsPanel(true); $('abName').focus(); }
+    else if (a === 'del' && S.ab.edit) {
+      var id = S.ab.edit; delete pending['absences/' + id]; delete S.absences[id]; S.ab.edit = null;
+      track(S.sb.from('absences').delete().eq('id', id)); renderAll(); renderAbsPanel(true); toast('Verwijderd.');
+    }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.ab.open) closeAbs(); });
 
   /* ---------- Management Review-bord (Decisions Needed, Risks, Decisions Confirmed, Actions) ---------- */
   var RV = [
@@ -1600,7 +1709,7 @@
       if (res[2].data[0]) applySettings(res[2].data[0]);
       S.ready = true; $('btnAddOutcome').disabled = false; $('btnAddMs').disabled = false;
       renderAll();
-      return Promise.all([loadTasks(), loadOgsm(), loadDecisions()]);
+      return Promise.all([loadTasks(), loadOgsm(), loadDecisions(), loadAbsences()]);
     });
   }
   function loadOgsm() {
@@ -1611,6 +1720,15 @@
       S.ogsm = g; renderAll();
       if (!S.ogsmChannel) S.ogsmChannel = S.sb.channel('lace-pi-ogsm').on('postgres_changes', { event: '*', schema: 'public', table: 'ogsm' }, onChange('ogsm')).subscribe();
     }, function () { S.ogsmMissing = true; renderAll(); });
+  }
+  function loadAbsences() {
+    return Promise.resolve(S.sb.from('absences').select('*')).then(function (r) {
+      if (r.error) { S.absencesMissing = true; renderAll(); return; }
+      S.absencesMissing = false;
+      var d = {}; (r.data || []).forEach(function (row) { d[row.id] = overlay('absences', row.id, fromRow(row)); });
+      S.absences = d; renderAll();
+      if (!S.absChannel) S.absChannel = S.sb.channel('lace-pi-absences').on('postgres_changes', { event: '*', schema: 'public', table: 'absences' }, onChange('absences')).subscribe();
+    }, function () { S.absencesMissing = true; renderAll(); });
   }
   function loadDecisions() {
     return Promise.resolve(S.sb.from('decisions').select('*')).then(function (r) {

@@ -613,3 +613,39 @@ svg.deps .ogl{stroke-linecap:round}
 .rvtag.rv-risk{background:var(--note-risk);border-color:var(--note-risk-bd)}
 .rvtag.rv-action{background:var(--note-ok);border-color:var(--note-ok-bd)}
 @media (max-width:860px){ .rvbody{flex-direction:column} .rvgrid{grid-template-columns:1fr} .rvq.q-needed,.rvq.q-risk,.rvq.q-confirmed{border-right:0;border-bottom:2px solid var(--ink)} #rvEditBox{width:100%} }
+
+/* Vakanties en feestdagen */
+.it .abscnt{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:999px;background:var(--head-now);color:var(--head-ink);font-size:11px;font-weight:600}
+.absgroup{background:var(--surface-2)}
+.absgroup .abslabel{display:flex;flex-direction:column;gap:2px;justify-content:center}
+.absgroup .abslabel b{font-size:14px}
+.absrowx{background:var(--surface-2)}
+.absocell{display:flex;align-items:center;padding:8px 14px}
+.btn.small{min-height:36px;padding:0 12px;font-size:13px}
+.abstrack{position:relative;min-width:0;border-left:1px solid var(--line)}
+.absband{position:absolute;top:0;bottom:0;border:0;border-left:1px dashed var(--watch-bar);border-right:1px dashed var(--watch-bar);background:var(--watch-bg);opacity:.75;padding:4px 6px;font:inherit;font-size:11px;font-weight:600;color:var(--watch);text-align:left;cursor:pointer;overflow:hidden;white-space:nowrap}
+.absband span{position:sticky;left:0}
+.abshol{position:absolute;top:0;height:22px;border:0;background:transparent;padding:4px 2px;font:inherit;font-size:10px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;overflow:visible;z-index:2;text-align:left}
+.abshol span{background:var(--surface);border:1px solid var(--line-strong);border-radius:4px;padding:0 4px}
+.absbar{position:absolute;height:24px;display:flex;align-items:center;padding:0 8px;border-radius:999px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--ink);font:inherit;font-size:12px;font-weight:600;cursor:pointer;overflow:hidden;white-space:nowrap;z-index:3;min-width:24px}
+.absbar span{overflow:hidden;text-overflow:ellipsis}
+.absbar.k-afwezig{border-style:dashed;border-color:var(--line-strong);background:var(--plan-bg)}
+.absbar:hover,.absbar:focus-visible{box-shadow:var(--shadow)}
+.absempty{position:absolute;left:12px;top:30px;font-size:12px;color:var(--muted)}
+svg.deps .holshade{fill:var(--watch-bar);opacity:.10}
+.abpanel{inset:max(16px,6vh) max(16px,calc(50vw - 460px)) auto;max-height:calc(100vh - 12vh)}
+.abbody{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:20px;padding:16px 20px}
+.abform{display:flex;flex-direction:column;gap:10px;align-self:start;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.abform h3,.ablist h3{margin:0;font-size:15px}
+.abfoot{display:flex;gap:8px}
+.ablist{display:flex;flex-direction:column;gap:16px}
+.ablist ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ablist .cnt{color:var(--muted);font-size:12px}
+.abitem{width:100%;display:flex;justify-content:space-between;gap:12px;min-height:40px;align-items:center;padding:6px 12px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.abitem span{color:var(--muted);white-space:nowrap}
+.abitem.k-afwezig{border-left-color:var(--line-strong)}
+.abitem.k-feestdag{border-left-color:var(--muted)}
+.abitem.k-schoolvakantie{border-left-color:var(--watch-bar)}
+.abitem.sel{outline:2px solid var(--accent)}
+@media (max-width:760px){ .abbody{grid-template-columns:1fr} }
+body.exporting .absocell .btn{display:none}
