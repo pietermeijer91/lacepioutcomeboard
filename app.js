@@ -625,7 +625,7 @@
     var b = $('btnReview'); if (!b) return;
     var n = S.decisionsMissing ? 0 : openCount();
     $('rvCount').textContent = n; $('rvCount').hidden = !n;
-    b.setAttribute('aria-label', 'Management Review-bord openen' + (n ? ', ' + n + ' open' : ''));
+    b.setAttribute('aria-label', 'Management Review Board openen' + (n ? ', ' + n + ' open' : ''));
   }
   function openReview(filter) { S.rv.open = true; S.rv.edit = null; S.rv.filter = filter || ''; renderReview(true); var f = $('rvRoot').querySelector('.rvhead [data-rv="close"]'); if (f) f.focus(); }
   function closeReview() { S.rv.open = false; S.rv.edit = null; $('rvRoot').innerHTML = ''; var b = $('btnReview'); if (b) b.focus(); }
@@ -656,7 +656,7 @@
     var addFocus = ae && ae.dataset && ae.dataset.rvadd ? [ae.dataset.rvadd, ae.value] : null;
     if (!root.firstChild || force) {
       root.innerHTML = '<div class="scrim rvscrim" data-rv="close"></div><section class="rvpanel" role="dialog" aria-modal="true" aria-labelledby="rvTitle">' +
-        '<header class="rvhead"><div><h2 id="rvTitle">Management Review</h2><p class="sub">Besluiten, risico\'s en acties van het LACE. Sleep een briefje naar een ander vak.</p></div>' +
+        '<header class="rvhead"><div><h2 id="rvTitle">Management Review Board</h2><p class="sub">Besluiten, risico\'s en acties van het LACE. Sleep een briefje naar een ander vak.</p></div>' +
         '<div class="rvtools"><label class="field inline">Toon<select id="rvFilter"></select></label><button type="button" class="x" data-rv="close" aria-label="Sluiten">' + X_ICON + '</button></div></header>' +
         '<div class="rvbody"><div class="rvgrid" id="rvGrid"></div><div id="rvEditBox"></div></div></section>';
     }
