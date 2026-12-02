@@ -16,7 +16,9 @@ Direct onder de iteratiekoppen staat de rij **Vakanties**: wie wanneer weg is (b
 
 ## Exporteren
 
-Met de knop **Exporteren** boven het bord download je het bord als afbeelding (PNG) of sla je het op als PDF (via het afdrukvenster, kies ‘Opslaan als PDF’). De export toont het bord zoals je het nu ziet, zonder knoppen en zonder parkeerplaats. Klap eerst alles uit als je alle details wilt meenemen.
+Met de knop **Exporteren** boven het bord download je het bord als afbeelding (PNG) of als PDF. De PDF is één pagina met het hele bord, die je kunt mailen of afdrukken; je printer schaalt hem naar het papier. De export toont het bord zoals je het nu ziet, zonder knoppen en zonder parkeerplaats. Klap eerst alles uit als je alle details wilt meenemen.
+
+De lettertypen (IBM Plex, SIL Open Font License) staan in de map `fonts/`, zodat ze ook in de export goed worden weergegeven.
 
 ## Wachtwoord
 
