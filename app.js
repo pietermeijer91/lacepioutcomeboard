@@ -270,6 +270,13 @@
   function initials(n) { return String(n).trim().split(/\s+/).filter(Boolean).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); }
   /* ---------- vakanties en feestdagen ---------- */
   var ABS = { vakantie: 'Vakantie', afwezig: 'Afwezig', feestdag: 'Feestdag', schoolvakantie: 'Schoolvakantie' };
+  // Kerstboom met lampjes bij de kerstvakantie; de lampjes flikkeren af en toe (niet bij 'minder beweging')
+  var XMAS_TREE = '<svg class="xmas" width="30" height="38" viewBox="0 0 30 38" aria-hidden="true">' +
+    '<path class="xm-star" d="M15 1.5l1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4z"></path>' +
+    '<path class="xm-tree" d="M15 7l6 8h-3l6 8h-3.5L28 31H2l7.5-8H6l6-8H9z"></path><rect class="xm-trunk" x="12.5" y="31" width="5" height="5" rx="1"></rect>' +
+    [[13, 13, 1], [17.5, 15.5, 2], [10, 19.5, 3], [16, 21, 1], [20.5, 23.5, 2], [8.5, 26.5, 2], [13.5, 27.5, 3], [19, 28.5, 1], [24, 29.5, 3]].map(function (l, i) {
+      return '<circle class="xm-light l' + l[2] + '" style="animation-delay:' + (i * 1.37 % 7).toFixed(2) + 's" cx="' + l[0] + '" cy="' + l[1] + '" r="1.5"></circle>';
+    }).join('') + '</svg>';
   function absList() { return Object.keys(S.absences || {}).map(function (id) { return Object.assign({ id: id }, S.absences[id]); }).filter(function (a) { return a.startDate && a.endDate; }).sort(function (a, b) { return String(a.startDate).localeCompare(String(b.startDate)) || String(a.name).localeCompare(String(b.name)); }); }
   function dayOf(str, T) { var p = String(str).split('-'); return Math.round((new Date(+p[0], +p[1] - 1, +p[2]) - T.start) / 86400000); }
   // Personen die in iteratie i (een deel van de tijd) afwezig zijn
@@ -289,7 +296,7 @@
     var items = absList().map(function (a) { return { a: a, d0: Math.max(0, dayOf(a.startDate, T)), d1: Math.min(T.piDays - 1, dayOf(a.endDate, T)) }; }).filter(function (x) { return x.d1 >= 0 && x.d0 <= T.piDays - 1 && x.d1 >= x.d0; });
     function pos(x) { return 'left:' + (x.d0 / T.piDays * 100).toFixed(3) + '%;width:' + ((x.d1 - x.d0 + 1) / T.piDays * 100).toFixed(3) + '%'; }
     var bands = items.filter(function (x) { return x.a.kind === 'schoolvakantie'; }).map(function (x) {
-      return '<button type="button" class="absband" data-act="abs" data-id="' + esc(x.a.id) + '" style="' + pos(x) + '" title="' + esc(x.a.name + ' (school, regio Midden) · ' + absDates(x.a)) + '"><span>' + esc(x.a.name) + '</span></button>';
+      return '<button type="button" class="absband" data-act="abs" data-id="' + esc(x.a.id) + '" style="' + pos(x) + '" title="' + esc(x.a.name + ' (school, regio Midden) · ' + absDates(x.a)) + '"><span>' + esc(x.a.name) + '</span>' + (/kerst/i.test(x.a.name || '') ? XMAS_TREE : '') + '</button>';
     }).join('');
     var hols = items.filter(function (x) { return x.a.kind === 'feestdag'; }).map(function (x) {
       return '<button type="button" class="abshol" data-act="abs" data-id="' + esc(x.a.id) + '" style="' + pos(x) + '" title="' + esc(x.a.name + ' · ' + absDates(x.a)) + '"><span>' + esc(x.a.name) + '</span></button>';
