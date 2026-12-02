@@ -10,6 +10,10 @@ Een gedeeld bord waarop het LACE-team richting PI-outcomes plant en bijhoudt hoe
 
 Met de knop **Review** boven het bord open je het Management Review-bord met vier vakken: Decisions Needed, Risks, Decisions Confirmed en Actions. Typ in een vak en druk op Enter om een briefje toe te voegen, klik op een briefje voor titel, toelichting, eigenaar, deadline en (optioneel) de LACE PI-outcome, en sleep briefjes naar een ander vak. Open items die aan een outcome hangen, zie je als label op die outcome.
 
+## Vakanties
+
+Direct onder de iteratiekoppen staat de rij **Vakanties**: wie wanneer weg is (balkjes), schoolvakanties regio Midden (band) en feestdagen (lichte arcering over het hele bord). In de kop van elke iteratie zie je hoeveel mensen afwezig zijn. Toevoegen en wijzigen gaat via de knop **Vakanties** boven het bord, of door op een balkje te klikken.
+
 ## Exporteren
 
 Met de knop **Exporteren** boven het bord download je het bord als afbeelding (PNG) of sla je het op als PDF (via het afdrukvenster, kies ‘Opslaan als PDF’). De export toont het bord zoals je het nu ziet, zonder knoppen en zonder parkeerplaats. Klap eerst alles uit als je alle details wilt meenemen.

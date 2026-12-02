@@ -49,6 +49,13 @@
       { id: 'm7', row_ref: 'p1', contrib_ref: '', iter: 1, title: 'Voorbereid voor volgende PI', type: 'learn', status: 'planned', created_at: daysAgo(24) },
       { id: 'm6', row_ref: 'o2', contrib_ref: 'c3', iter: 1, title: 'Draaiboek v1', type: 'learn', status: 'planned', created_at: daysAgo(25) }
     ],
+    absences: [
+      { id: 'a1', kind: 'vakantie', name: 'Voorbeeld A', start_date: iso(new Date(today.getTime() + 3 * 864e5)), end_date: iso(new Date(today.getTime() + 12 * 864e5)) },
+      { id: 'a2', kind: 'vakantie', name: 'Voorbeeld B', start_date: iso(new Date(today.getTime() + 8 * 864e5)), end_date: iso(new Date(today.getTime() + 20 * 864e5)) },
+      { id: 'a3', kind: 'afwezig', name: 'Voorbeeld C', start_date: iso(new Date(today.getTime() - 3 * 864e5)), end_date: iso(new Date(today.getTime() - 1 * 864e5)) },
+      { id: 'fd1', kind: 'feestdag', name: 'Feestdag', start_date: iso(new Date(today.getTime() + 15 * 864e5)), end_date: iso(new Date(today.getTime() + 15 * 864e5)) },
+      { id: 'sv1', kind: 'schoolvakantie', name: 'Schoolvakantie', start_date: iso(new Date(today.getTime() + 30 * 864e5)), end_date: iso(new Date(today.getTime() + 38 * 864e5)) }
+    ],
     decisions: [
       { id: 'd1', kind: 'needed', title: 'Welke teams starten met flow-dashboards?', notes: '', owner: 'Voorbeeld A', due: iso(new Date(today.getTime() + 5 * 864e5)), outcome_ref: 'o1', sort_order: 1 },
       { id: 'd2', kind: 'risk', title: 'Jira-data onvolledig', notes: 'Statussen verschillen per team', owner: 'Voorbeeld B', due: null, outcome_ref: 'o1', sort_order: 2 },
