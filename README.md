@@ -6,9 +6,9 @@ Een gedeeld bord waarop het LACE-team richting PI-outcomes plant en bijhoudt hoe
 - **Opslag en live updates:** [Supabase](https://supabase.com) (Postgres + Realtime).
 - **Teamwachtwoord, geen persoonlijke accounts:** wie het wachtwoord kent, kan het bord bekijken en wijzigen (zie [Wachtwoord](#wachtwoord)). Iedereen gebruikt hetzelfde account; vul rechtsboven je naam in, dan verschijnt die bij “bijgewerkt door”. Zet er geen vertrouwelijke informatie op.
 
-## Management Review
+## Management Review Board
 
-Met de knop **Review** boven het bord open je het Management Review-bord met vier vakken: Decisions Needed, Risks, Decisions Confirmed en Actions. Typ in een vak en druk op Enter om een briefje toe te voegen, klik op een briefje voor titel, toelichting, eigenaar, deadline en (optioneel) de LACE PI-outcome, en sleep briefjes naar een ander vak. Open items die aan een outcome hangen, zie je als label op die outcome.
+Met de knop **Management Review Board** boven het bord open je het Management Review Board met vier vakken: Decisions Needed, Risks, Decisions Confirmed en Actions. Typ in een vak en druk op Enter om een briefje toe te voegen, klik op een briefje voor titel, toelichting, eigenaar, deadline en (optioneel) de LACE PI-outcome, en sleep briefjes naar een ander vak. Open items die aan een outcome hangen, zie je als label op die outcome.
 
 ## Vakanties
 
@@ -16,7 +16,9 @@ Direct onder de iteratiekoppen staat de rij **Vakanties**: wie wanneer weg is (b
 
 ## Exporteren
 
-Met de knop **Exporteren** boven het bord download je het bord als afbeelding (PNG) of sla je het op als PDF (via het afdrukvenster, kies ‘Opslaan als PDF’). De export toont het bord zoals je het nu ziet, zonder knoppen en zonder parkeerplaats. Klap eerst alles uit als je alle details wilt meenemen.
+Met de knop **Exporteren** boven het bord download je het bord als afbeelding (PNG) of als PDF. De PDF is één pagina met het hele bord, die je kunt mailen of afdrukken; je printer schaalt hem naar het papier. De export toont het bord zoals je het nu ziet, zonder knoppen en zonder parkeerplaats. Klap eerst alles uit als je alle details wilt meenemen.
+
+De lettertypen (IBM Plex, SIL Open Font License) staan in de map `fonts/`, zodat ze ook in de export goed worden weergegeven.
 
 ## Wachtwoord
 
@@ -72,7 +74,7 @@ python3 -m http.server 8000
 | `milestones` | `row_ref` (outcome-id), iteratie, titel, soort, status, leerpunt, besluit, `depends_on` |
 | `tasks` | taken van de Planner, gekoppeld aan outcome en mijlpaal |
 | `ogsm` | ambitie, OGSM-doelen en CIO Office-doelen |
-| `decisions` | briefjes van het Management Review-bord |
+| `decisions` | briefjes van het Management Review Board |
 | `settings` | één rij `pi`: naam, startdatum, iteratielengte, aantal iteraties, IP-iteratie, naam volgende PI |
 
 Het volledige schema staat in `supabase/schema.sql`.

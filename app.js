@@ -498,7 +498,7 @@
       if (/checks/.test(e.message || '')) { toast('De outcome-check is nog niet geactiveerd. Voer supabase/migrations/008_outcome_check.sql uit in Supabase.'); return; }
       if (/parked|next_pi_name/.test(e.message || '')) { toast('De parkeerplaats is nog niet geactiveerd. Voer supabase/migrations/010_parkeerplaats.sql uit in Supabase.'); return; }
       if (/absences/.test(e.message || '')) { toast('Vakanties zijn nog niet geactiveerd. Voer supabase/migrations/015_vakanties.sql uit in Supabase.'); return; }
-      if (/decisions/.test(e.message || '')) { toast('Het Management Review-bord is nog niet geactiveerd. Voer supabase/migrations/014_review_bord.sql uit in Supabase.'); return; }
+      if (/decisions/.test(e.message || '')) { toast('Het Management Review Board is nog niet geactiveerd. Voer supabase/migrations/014_review_bord.sql uit in Supabase.'); return; }
       if (/owner/.test(e.message || '') && /outcomes/.test(e.message || '')) { toast('Eigenaar bij outcomes is nog niet geactiveerd. Voer supabase/migrations/013_outcome_eigenaar.sql uit in Supabase.'); return; }
       if (/owner/.test(e.message || '') && /ogsm/.test(e.message || '')) { toast('Eigenaar bij doelen is nog niet geactiveerd. Voer supabase/migrations/012_ogsm_eigenaar.sql uit in Supabase.'); return; }
       if (/cio_ref|ogsm_kind_check/.test(e.message || '')) { toast('De CIO Office-kolom is nog niet geactiveerd. Voer supabase/migrations/009_cio_office.sql uit in Supabase.'); return; }
@@ -709,7 +709,7 @@
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.ab.open) closeAbs(); });
 
-  /* ---------- Management Review-bord (Decisions Needed, Risks, Decisions Confirmed, Actions) ---------- */
+  /* ---------- Management Review Board (Decisions Needed, Risks, Decisions Confirmed, Actions) ---------- */
   var RV = [
     { k: 'needed', l: 'Decisions Needed', one: 'besluit nodig', many: 'besluiten nodig' },
     { k: 'risk', l: 'Risks', one: 'risico', many: "risico's" },
@@ -741,7 +741,7 @@
     var b = $('btnReview'); if (!b) return;
     var n = S.decisionsMissing ? 0 : openCount();
     $('rvCount').textContent = n; $('rvCount').hidden = !n;
-    b.setAttribute('aria-label', 'Management Review-bord openen' + (n ? ', ' + n + ' open' : ''));
+    b.setAttribute('aria-label', 'Management Review Board openen' + (n ? ', ' + n + ' open' : ''));
   }
   function openReview(filter) { S.rv.open = true; S.rv.edit = null; S.rv.filter = filter || ''; renderReview(true); var f = $('rvRoot').querySelector('.rvhead [data-rv="close"]'); if (f) f.focus(); }
   function closeReview() { S.rv.open = false; S.rv.edit = null; $('rvRoot').innerHTML = ''; var b = $('btnReview'); if (b) b.focus(); }
@@ -772,11 +772,11 @@
     var addFocus = ae && ae.dataset && ae.dataset.rvadd ? [ae.dataset.rvadd, ae.value] : null;
     if (!root.firstChild || force) {
       root.innerHTML = '<div class="scrim rvscrim" data-rv="close"></div><section class="rvpanel" role="dialog" aria-modal="true" aria-labelledby="rvTitle">' +
-        '<header class="rvhead"><div><h2 id="rvTitle">Management Review</h2><p class="sub">Besluiten, risico\'s en acties van het LACE. Sleep een briefje naar een ander vak.</p></div>' +
+        '<header class="rvhead"><div><h2 id="rvTitle">Management Review Board</h2><p class="sub">Besluiten, risico\'s en acties van het LACE. Sleep een briefje naar een ander vak.</p></div>' +
         '<div class="rvtools"><label class="field inline">Toon<select id="rvFilter"></select></label><button type="button" class="x" data-rv="close" aria-label="Sluiten">' + X_ICON + '</button></div></header>' +
         '<div class="rvbody"><div class="rvgrid" id="rvGrid"></div><div id="rvEditBox"></div></div></section>';
     }
-    if (S.decisionsMissing) { $('rvGrid').innerHTML = '<p class="empty">Het Management Review-bord is nog niet geactiveerd. Voer <code>supabase/migrations/014_review_bord.sql</code> uit in Supabase.</p>'; return; }
+    if (S.decisionsMissing) { $('rvGrid').innerHTML = '<p class="empty">Het Management Review Board is nog niet geactiveerd. Voer <code>supabase/migrations/014_review_bord.sql</code> uit in Supabase.</p>'; return; }
     var outs = allOutcomes().filter(function (o) { return !o.parked; });
     $('rvFilter').innerHTML = opt('', 'Alle items', S.rv.filter) + outs.map(function (o) { return opt(o.id, o.title || '(zonder titel)', S.rv.filter); }).join('');
     var all = decList().filter(function (d) { return !S.rv.filter || d.outcome === S.rv.filter; });
@@ -938,22 +938,28 @@
 
   /* ---------- exporteren (afbeelding of PDF) ---------- */
   var EXPORT_LIB = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/dist/html-to-image.js';
-  function loadExportLib() {
-    if (window.htmlToImage) return Promise.resolve(window.htmlToImage);
-    if (loadExportLib.p) return loadExportLib.p;
-    loadExportLib.p = new Promise(function (resolve, reject) {
-      var sc = document.createElement('script'); sc.src = EXPORT_LIB; sc.async = true;
-      sc.onload = function () { window.htmlToImage ? resolve(window.htmlToImage) : reject(new Error('bibliotheek niet geladen')); };
-      sc.onerror = function () { loadExportLib.p = null; reject(new Error('bibliotheek niet bereikbaar')); };
+  var PDF_LIB = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
+  // Laadt een bibliotheek pas als iemand exporteert; get() geeft hem terug zodra hij er is
+  function loadLib(src, get) {
+    var have = get(); if (have) return Promise.resolve(have);
+    loadLib.p = loadLib.p || {};
+    if (loadLib.p[src]) return loadLib.p[src];
+    loadLib.p[src] = new Promise(function (resolve, reject) {
+      var sc = document.createElement('script'); sc.src = src; sc.async = true;
+      sc.onload = function () { var lib = get(); lib ? resolve(lib) : reject(new Error('bibliotheek niet geladen')); };
+      sc.onerror = function () { loadLib.p[src] = null; reject(new Error('bibliotheek niet bereikbaar')); };
       document.head.appendChild(sc);
     });
-    return loadExportLib.p;
+    return loadLib.p[src];
   }
+  function loadExportLib() { return loadLib(EXPORT_LIB, function () { return window.htmlToImage; }); }
+  function loadPdfLib() { return loadLib(PDF_LIB, function () { return window.jspdf && window.jspdf.jsPDF; }); }
   function exportName(ext) {
     var pi = (S.settings.piName || '').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '');
     return 'LACE-PI-Outcome-Board' + (pi ? '-PI-' + pi : '') + '-' + new Date().toISOString().slice(0, 10) + '.' + ext;
   }
-  function boardImage() {
+  // Maakt een afbeelding van het bord. fmt 'jpeg' (voor de PDF) is veel kleiner dan 'png'. Geeft { url, w, h } in pixels.
+  function boardImage(fmt) {
     var node = $('viewBoard'), T = timeInfo();
     $('exportHead').innerHTML = '<b>LACE PI Outcome Board</b><span>' + esc((S.settings.piName ? 'PI ' + S.settings.piName + ' · ' : '') + T.fmt(T.start) + ' ' + T.start.getFullYear() + ' – ' + T.fmt(T.end) + ' ' + T.end.getFullYear() + ' · stand ' + new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })) + '</span>';
     document.body.classList.add('exporting');
@@ -965,7 +971,8 @@
       document.body.classList.remove('exporting'); drawDeps();
     }
     // Wacht tot drawDeps (requestAnimationFrame) de lijnen in de exportbreedte heeft getekend
-    return frame().then(frame).then(function () {
+    var fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    return fontsReady.then(frame).then(frame).then(function () {
       // SVG-lijnen krijgen hun kleur via CSS-variabelen; zet die tijdelijk inline, anders worden ze zwart in de export
       svgEls = [].slice.call(node.querySelectorAll('svg path, svg line, svg circle, svg polyline, svg rect'));
       saved = svgEls.map(function (el) {
@@ -974,7 +981,7 @@
         return old;
       });
       var w = Math.max(node.scrollWidth, $('board').scrollWidth + 34), h = Math.ceil(node.getBoundingClientRect().height);
-      var ratio = Math.max(1, Math.min(2, 16000 / Math.max(w, h)));
+      var ratio = Math.max(1, Math.min(2, (fmt === 'jpeg' ? 9000 : 16000) / Math.max(w, h)));
       var opts = {
         width: w, height: h, pixelRatio: ratio, cacheBust: true,
         backgroundColor: getComputedStyle(document.body).backgroundColor,
@@ -983,33 +990,33 @@
         filter: function (el) { return !(el.classList && (el.classList.contains('add') || el.classList.contains('minibtns') || el.classList.contains('qadd'))); }
       };
       return loadExportLib().then(function (lib) {
-        return lib.toPng(node, opts).catch(function () { return lib.toPng(node, Object.assign({}, opts, { skipFonts: true })); });
-      });
-    }).then(function (url) { done(); return url; }, function (e) { done(); throw e; });
+        var render = fmt === 'jpeg' ? function (o) { return lib.toJpeg(node, Object.assign({ quality: 0.92 }, o)); } : function (o) { return lib.toPng(node, o); };
+        return render(opts).catch(function () { return render(Object.assign({}, opts, { skipFonts: true })); });
+      }).then(function (url) { return { url: url, w: Math.round(w * ratio), h: Math.round(h * ratio) }; });
+    }).then(function (img) { done(); return img; }, function (e) { done(); throw e; });
   }
   function downloadUrl(url, name) {
     var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   }
-  function printImage(url) {
-    var f = document.createElement('iframe');
-    f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
-    document.body.appendChild(f);
-    var d = f.contentWindow.document;
-    d.open();
-    d.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(exportName('pdf').replace(/\.pdf$/, '')) + '</title><style>@page{size:landscape;margin:8mm}html,body{margin:0}img{display:block;max-width:100%;max-height:100vh;margin:0 auto;object-fit:contain}</style></head><body><img alt="LACE PI Outcome Board"></body></html>');
-    d.close();
-    var img = d.querySelector('img');
-    img.onload = function () { setTimeout(function () { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(function () { f.remove(); }, 1000); }, 50); };
-    img.src = url;
+  // Echte PDF in plaats van het afdrukvenster: dat werkte niet in elke browser (lege pagina of geen venster).
+  // Eén pagina van 420 mm breed (A3), de hoogte volgt het bord; printers schalen dit netjes naar hun papier.
+  function downloadPdf(img) {
+    return loadPdfLib().then(function (JsPDF) {
+      var m = 8, pw = 420, iw = pw - 2 * m, ih = iw * img.h / img.w, ph = ih + 2 * m;
+      var doc = new JsPDF({ orientation: pw >= ph ? 'landscape' : 'portrait', unit: 'mm', format: [pw, ph], compress: true });
+      doc.setProperties({ title: exportName('pdf').replace(/\.pdf$/, ''), creator: 'LACE PI Outcome Board' });
+      doc.addImage(img.url, 'JPEG', m, m, iw, ih, undefined, 'FAST');
+      doc.save(exportName('pdf'));
+    });
   }
   $('exportMenu').addEventListener('click', function (e) {
     var b = e.target.closest('[data-export]'); if (!b || !S.ready) return;
     var kind = b.dataset.export; $('exportMenu').open = false;
-    toast(kind === 'pdf' ? 'PDF voorbereiden…' : 'Afbeelding maken…');
-    boardImage().then(function (url) {
-      if (kind === 'pdf') { printImage(url); toast('Kies ‘Opslaan als PDF’ in het afdrukvenster.'); }
-      else { downloadUrl(url, exportName('png')); toast('Afbeelding gedownload.'); }
-    }, function (err) { toast('Exporteren lukt niet: ' + (err && err.message || 'onbekende fout') + '.'); });
+    toast(kind === 'pdf' ? 'PDF maken…' : 'Afbeelding maken…');
+    boardImage(kind === 'pdf' ? 'jpeg' : 'png').then(function (img) {
+      if (kind === 'pdf') return downloadPdf(img).then(function () { toast('PDF gedownload.'); });
+      downloadUrl(img.url, exportName('png')); toast('Afbeelding gedownload.');
+    }).catch(function (err) { toast('Exporteren lukt niet: ' + (err && err.message || 'onbekende fout') + '.'); });
   });
   document.addEventListener('click', function (e) { var m = $('exportMenu'); if (m && m.open && !m.contains(e.target)) m.open = false; });
   $('ogsmBanner').addEventListener('click', function (e) {
