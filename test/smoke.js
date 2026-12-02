@@ -163,6 +163,40 @@ const shot = process.argv.includes('--shot');
     assert((await page.locator('[data-oid="o3"] .ogowner').getAttribute('title')).includes('Voorbeeld F'), 'nieuwe eigenaar outcome niet op het bord');
   });
 
+  await check('vakanties en feestdagen', async () => {
+    try {
+      assert(await page.locator('.abstrack .absbar').count() === 3, 'niet drie afwezigheidsbalkjes');
+      assert(await page.locator('.abstrack .absband').count() === 1, 'schoolvakantie-band ontbreekt');
+      assert(await page.locator('.row.head .abscnt').count() >= 1, 'teller afwezig in iteratiekop ontbreekt');
+      await page.waitForTimeout(150);
+      assert(await page.locator('#calLines .holshade').count() === 1, 'arcering feestdag ontbreekt');
+      assert((await page.locator('.absbar[data-id="a3"]').innerText()).trim() === 'VC', 'korte afwezigheid toont geen initialen');
+      await page.click('#btnAbs');
+      await page.waitForSelector('.abpanel');
+      await page.fill('#abName', 'Voorbeeld H');
+      await page.fill('#abStart', await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 2); return d.toISOString().slice(0, 10); }));
+      await page.fill('#abEnd', await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 9); return d.toISOString().slice(0, 10); }));
+      await page.click('.abform button[type="submit"]');
+      assert(await page.locator('.abtrack, .abstrack .absbar', { hasText: 'Voorbeeld H' }).count() === 1, 'nieuwe vakantie niet op het bord');
+      await page.click('.abitem:has-text("Voorbeeld H")');
+      await page.selectOption('#abKind', 'afwezig');
+      await page.click('.abform button[type="submit"]');
+      assert(await page.locator('.absbar.k-afwezig', { hasText: 'Voorbeeld H' }).count() === 1, 'wijzigen naar afwezig werkt niet');
+      await page.click('.abitem:has-text("Voorbeeld H")');
+      await page.click('[data-ab="del"]');
+      assert(await page.locator('.absbar', { hasText: 'Voorbeeld H' }).count() === 0, 'verwijderen werkt niet');
+      await page.fill('#abName', 'X'); await page.fill('#abStart', '2027-01-10'); await page.fill('#abEnd', '2027-01-01');
+      await page.click('.abform button[type="submit"]');
+      assert(!(await page.locator('#abMsg').isHidden()), 'geen melding bij einddatum voor begindatum');
+      await page.keyboard.press('Escape');
+      assert(await page.locator('.abpanel').count() === 0, 'paneel sluit niet met Escape');
+      await page.click('.absbar[data-id="a1"]');
+      assert((await page.locator('#abName').inputValue()) === 'Voorbeeld A', 'klik op balkje opent niet het juiste item');
+    } finally {
+      await page.evaluate(() => { const c = document.querySelector('#abRoot [data-ab="close"]'); if (c) c.click(); });
+    }
+  });
+
   await check('Management Review-bord', async () => {
     try {
       assert((await page.locator('#rvCount').innerText()).trim() === '4', 'teller open items klopt niet: ' + await page.locator('#rvCount').innerText());
