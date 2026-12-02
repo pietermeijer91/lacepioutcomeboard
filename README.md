@@ -51,14 +51,13 @@ python3 -m http.server 8000
 - **+ PI-outcome**: voeg een outcome toe en vul de key results in (start, doel, nu). De voortgang en de status (Gepland, Op koers, Aandacht, Achter, Behaald) worden berekend tegenover de verwachte voortgang op basis van de tijd in de PI.
 - **Verloop per key result**: kies *Gelijkmatig* (standaard; halverwege de PI wordt 50% verwacht) of *Pas aan het eind* (geen voortgang verwacht tot de laatste werkiteratie, daarna oplopend tot 100%). Handig voor key results die pas laat meetbaar zijn, zodat de outcome niet te vroeg op Aandacht of Achter komt.
 - **+ mijlpaal** in een iteratiekolom: plan een mijlpaal en houd de status bij (gepland, gehaald, risico, gemist).
-- **Hypothese** per outcome: "Wij geloven dat … leidt tot … We weten dat het werkt als …".
 - **Voorlopend / achterlopend** per key result; een waarschuwing als een outcome alleen achterlopende indicatoren heeft.
 - **Check-ins**: per iteratie een vertrouwensscore (1–5) met toelichting; het bord toont het verloop als lijntje.
 - **Commitment en business value**: committed of stretch, BV gepland en werkelijk; bovenaan staat de predictability (werkelijk / gepland committed, doel 80–100%).
 - **Leerpunten** bij mijlpalen met een besluit (doorgaan, bijsturen, stoppen); per outcome verschijnt een leerlog.
 - **OGSM**: bovenaan staat de ambitie (Objective). Outcomes zijn gegroepeerd per OGSM-doel in de linkerkolom, met strategie, meetwaarde en gemiddelde voortgang, en lijnen naar de outcomes. Doelen zonder outcome en ongekoppelde outcomes worden gemeld. Beheren via PI-instellingen › OGSM; koppelen via Bewerken bij een outcome (één hoofddoel, eventueel extra doelen).
 - **Haalbaarheid** (outcome-check): in het zijpaneel van een outcome vijf vragen om haalbaarheid te toetsen (invloed, termijn, meetbaar tijdens de PI, capaciteit, eerste stap), met tips op basis van het bord. Op het bord staat ‘Nog niet getoetst’, ‘Check x/5’ of ‘✓ Getoetst’.
-- **Kwaliteit**: het bord toetst automatisch of een outcome goed geformuleerd is, met de regels uit de PI Outcome Generator, in twee scores. **Inhoud** (is het echt een outcome?): beschrijft wat er beter wordt en niet het werk (geen woorden als implementeren of opleveren), 2 tot 5 key results die resultaat meten, echte start- en doelwaarden (niet de standaard 0 → 100%) en minstens één voorlopend key result. **Compleet**: hypothese (het waarom), OGSM-doel en eigenaar. In het zijpaneel staat per punt een tip, met het woord dat de check opviel. De knop **Kwaliteit** boven het bord toont alle PI-outcomes met hun scores en wat het vaakst ontbreekt. Onder ‘Hoe schrijf je een goede outcome?’ staan uitleg, een voorbeeld, de vijf vragen en een link naar de generator.
+- **Kwaliteit**: het bord toetst automatisch of een outcome goed geformuleerd is, met de regels uit de PI Outcome Generator, in twee scores. **Inhoud** (is het echt een outcome?): beschrijft wat er beter wordt en niet het werk (geen woorden als implementeren of opleveren), 2 tot 5 key results die resultaat meten, echte start- en doelwaarden (niet de standaard 0 → 100%) en minstens één voorlopend key result. **Compleet**: OGSM-doel en eigenaar. In het zijpaneel staat per punt een tip, met het woord dat de check opviel. De knop **Kwaliteit** boven het bord toont alle PI-outcomes met hun scores en wat het vaakst ontbreekt. Onder ‘Hoe schrijf je een goede outcome?’ staan uitleg, een voorbeeld, de vijf vragen en een link naar de generator.
 - **CIO Office-doelen**: tweede kolom tussen OGSM-doel en outcome, met lijnen. Beheren via PI-instellingen; koppelen via Bewerken bij een outcome.
 - **Parkeerplaats volgende PI**: boven het bord. Typ een item en druk op Enter om het te parkeren; sleep het naar een OGSM- of CIO Office-groep op het bord om er een PI-outcome van te maken. Via Bewerken kun je een outcome ook weer parkeren. De naam van de volgende PI stel je in bij PI-instellingen.
 - **Mijlpaal snel toevoegen**: klik in een iteratie op ‘+ mijlpaal’, typ de titel en druk op Enter (Esc annuleert). Klik daarna op het kaartje voor soort en status.
@@ -69,7 +68,7 @@ python3 -m http.server 8000
 ## Datamodel
 | Tabel | Inhoud |
 |---|---|
-| `outcomes` | titel, volgorde, eigenaar, hypothese, commitment, business value, OGSM- en CIO-koppeling, parkeerplaats, en als JSON: `krs` (key results, met soort en verloop), `checkins`, `checks` |
+| `outcomes` | titel, volgorde, eigenaar, commitment, business value, OGSM- en CIO-koppeling, parkeerplaats, en als JSON: `krs` (key results, met soort en verloop), `checkins`, `checks` |
 | `milestones` | `row_ref` (outcome-id), iteratie, titel, soort, status, leerpunt, besluit, `depends_on` |
 | `tasks` | taken van de Planner, gekoppeld aan outcome en mijlpaal |
 | `ogsm` | ambitie, OGSM-doelen en CIO Office-doelen |
