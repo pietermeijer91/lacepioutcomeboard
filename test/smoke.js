@@ -194,6 +194,34 @@ const shot = process.argv.includes('--shot');
     await page.click('.dhead [data-d="close"]');
   });
 
+  await check('kwaliteit: overzicht, zijpaneel en uitleg', async () => {
+    await page.click('#btnQuality');
+    await page.waitForSelector('.qcpanel');
+    const n = await page.locator('#board [data-oid]').count();
+    assert(await page.locator('.qco').count() === n, 'niet elke PI-outcome staat in het overzicht');
+    assert((await page.locator('.qco[data-id="o1"] .ochk').innerText()).includes('7/8'), 'score o1 klopt niet: ' + await page.locator('.qco[data-id="o1"] .ochk').innerText());
+    assert((await page.locator('.qcsum').innerText()).includes('van ' + n), 'samenvatting ontbreekt');
+    await page.click('.qcguide summary');
+    assert((await page.locator('.qcguide a').getAttribute('href')).includes('claude.ai/artifact'), 'link naar generator ontbreekt');
+    await page.click('.qco[data-id="o1"]');
+    assert(await page.locator('.qcpanel').count() === 0, 'overzicht blijft open');
+    assert(await page.locator('#oqual[open]').count() === 1, 'kwaliteit niet open in zijpaneel');
+    assert(await page.locator('#oqList li.todo').count() === 1, 'aantal open punten o1 klopt niet');
+    const title = await page.inputValue('#o-title');
+    await page.fill('#o-title', 'Teams sturen op flow-metrics, zodat ze knelpunten eerder zien');
+    await page.waitForTimeout(600);
+    assert((await page.locator('#oqBadge').innerText()).includes('8/8'), 'score niet bijgewerkt na betere titel');
+    await page.fill('#o-title', 'Flow-dashboard opleveren, zodat teams het gebruiken');
+    await page.waitForTimeout(600);
+    assert((await page.locator('#oqList li.todo').innerText()).includes('gaan over werk'), 'geen tip bij output-woord');
+    await page.fill('#o-title', title);
+    await page.waitForTimeout(600);
+    await page.click('.dhead [data-d="close"]');
+    await page.click('#btnQuality');
+    await page.keyboard.press('Escape');
+    assert(await page.locator('.qcpanel').count() === 0, 'Escape sluit het overzicht niet');
+  });
+
   await check('knop + Mijlpaal opent nieuwe mijlpaal', async () => {
     const before = await page.locator('#board [data-act="ms"]').count();
     await page.click('#btnAddMs');

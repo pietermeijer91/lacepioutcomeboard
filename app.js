@@ -123,7 +123,7 @@
   }
 
   /* ---------- weergave ---------- */
-  function renderAll() { renderHeader(); renderViews(); setLive(); syncDrawer(); renderReview(); }
+  function renderAll() { renderHeader(); renderViews(); setLive(); syncDrawer(); renderReview(); renderQuality(); }
 
   function renderHeader() {
     var T = timeInfo();
@@ -453,6 +453,7 @@
     p.t = setTimeout(function () { flush(k); }, delay == null ? 450 : delay);
     renderHeader(); renderViews(); setLive();
     if (col === 'decisions') renderReview();
+    if (col === 'outcomes') { syncQuality(id); renderQuality(); }
   }
   function flush(k) {
     var p = pending[k]; if (!p) return; delete pending[k]; clearTimeout(p.t);
@@ -670,6 +671,93 @@
     renderAll();
   }
   $('btnReview').addEventListener('click', function () { if (S.ready) openReview(); });
+
+  /* ---------- kwaliteit van een outcome (automatisch, op basis van de formulering) ---------- */
+  // Regels overgenomen uit de PI Outcome Generator: output (wat je maakt) is geen outcome (wat er verandert).
+  var GENERATOR_URL = 'https://claude.ai/artifact/4JgStqGPzwFhvXV4PhrWik';
+  var OUTPUT_WORDS = /\b(opleveren|opgeleverd|implementeren|implementatie|geïmplementeerd|bouwen|gebouwd|realiseren|migreren|gemigreerd|migratie|inrichten|ingericht|ontwikkelen|ontwikkeld|uitrollen|uitgerold|livegang|go-live|live\s+(gaan|gegaan|zetten|gezet))\b|\blive\s*$/i;
+  var WHY_WORDS = /\b(zodat|waardoor|omdat|doordat)\b|\bom\b[^.,;]{0,60}\bte\b/i;
+  function filledKrs(o) { return (Array.isArray(o.krs) ? o.krs : []).filter(function (k) { return String(k.text || '').trim().length > 3; }); }
+  function hasVal(v) { return v !== '' && v != null; }
+  function qualityChecks(o) {
+    var t = String(o.title || '').trim(), krs = filledKrs(o), out = OUTPUT_WORDS.test(t);
+    var list = [
+      { k: 'doel', ok: t.length >= 20 && !out && WHY_WORDS.test(t), l: 'Zegt wat er beter wordt, en waarom', tip: out ? 'Woorden als implementeren, opleveren of bouwen gaan over werk, niet over het resultaat. Wat is er anders als het af is?' : 'Voeg het waarom toe, bijvoorbeeld met “zodat …”.' },
+      { k: 'aantal', ok: krs.length >= 2 && krs.length <= 5, l: '2 tot 5 key results', tip: 'Nu ' + krs.length + '. Eén key result zegt te weinig; meer dan vijf verliest de focus.' },
+      { k: 'resultaat', ok: krs.length > 0 && krs.every(function (k) { return !OUTPUT_WORDS.test(k.text); }), l: 'Key results meten resultaat, geen opgeleverd werk', tip: 'Dus niet “dashboard live”, maar “teams die het dashboard wekelijks gebruiken”.' },
+      { k: 'cijfers', ok: krs.length > 0 && krs.every(function (k) { return hasVal(k.start) && hasVal(k.target) && num(k.start) !== num(k.target); }), l: 'Elk key result heeft een start en een ander doel', tip: 'Van waar naar waar? Weet je de startwaarde nog niet, meet die dan in iteratie 1.' },
+      { k: 'voorlopend', ok: krs.some(function (k) { return k.kind === 'leading'; }), l: 'Minstens één voorlopend key result', tip: 'Een signaal dat al in iteratie 2 of 3 beweegt, zodat je op tijd kunt bijsturen.' },
+      { k: 'hypothese', ok: String(o.hypothesis || '').trim().length >= 20, l: 'De hypothese staat erbij', tip: 'Wij geloven dat [aanpak] leidt tot [resultaat]. We weten dat het werkt als [signaal].' },
+      { k: 'ogsm', ok: !!o.ogsmRef, l: 'Gekoppeld aan een OGSM-doel', tip: 'Aan welk doel draagt dit bij? Lukt dat niet, dan is de vraag of dit werk deze PI moet.' },
+      { k: 'eigenaar', ok: !!String(o.owner || '').trim(), l: 'Er is één eigenaar', tip: 'Eén naam die erop aanspreekbaar is.' }
+    ];
+    return S.ogsmMissing ? list.filter(function (c) { return c.k !== 'ogsm'; }) : list;
+  }
+  function qualityScore(o) { var c = qualityChecks(o); return { n: c.filter(function (x) { return x.ok; }).length, of: c.length, list: c }; }
+  function qualityBadge(o) {
+    var q = qualityScore(o), cls = q.n === q.of ? 'ok' : q.n >= q.of - 2 ? 'part' : 'low';
+    return '<span class="ochk ' + cls + '" title="Kwaliteit: ' + q.n + ' van ' + q.of + ' punten in orde">Kwaliteit ' + q.n + '/' + q.of + '</span>';
+  }
+  function qualityList(o) {
+    return qualityChecks(o).map(function (c) {
+      return '<li class="' + (c.ok ? 'ok' : 'todo') + '"><span class="qmark" aria-hidden="true">' + (c.ok ? '✓' : '○') + '</span><span><span class="sr-only">' + (c.ok ? 'In orde: ' : 'Nog doen: ') + '</span>' + esc(c.l) + (c.ok ? '' : '<small>' + esc(c.tip) + '</small>') + '</span></li>';
+    }).join('');
+  }
+  function guideHtml() {
+    return '<div class="qguide">' +
+      '<p><b>Output is wat je maakt. Een outcome is wat er daardoor verandert.</b> Na de PI wil je niet alleen weten dat iets af is, maar ook wat het heeft opgeleverd.</p>' +
+      '<div class="qvs"><div class="qno"><b>Output</b>“DORA-dashboard opleveren.”<small>Na de PI weet je alleen dat het af is.</small></div>' +
+      '<div class="qyes"><b>Outcome</b>ART\'s gebruiken DORA-cijfers, zodat ze zien waar hun flow vastloopt.<ul><li>ART\'s die het dashboard actief gebruiken: van 0 naar 4 <i>(voorlopend)</i></li><li>Doorlooptijd idee tot productie: van 40 naar 30 dagen <i>(achterlopend)</i></li></ul></div></div>' +
+      '<p><b>Vijf vragen om een outcome op te stellen</b></p><ol class="qq">' +
+      '<li>Voor wie wordt het beter?</li><li>Wat loopt er nu niet goed?</li><li>Wat is er anders als het gelukt is? <small>Het resultaat, niet wat je bouwt.</small></li>' +
+      '<li>Hoe merk of meet je dat? <small>Een aantal, percentage of doorlooptijd.</small></li><li>Wat mag er niet misgaan terwijl je eraan werkt?</li></ol>' +
+      '<p>Elk plan is een aanname: dat jullie werk tot het resultaat leidt, blijkt pas als de cijfers bewegen. Zet die aanname in de hypothese.</p>' +
+      (GENERATOR_URL ? '<p>Hulp bij het formuleren? De <a href="' + esc(GENERATOR_URL) + '" target="_blank" rel="noopener">PI Outcome Generator</a> maakt met Claude een voorstel van je antwoorden op de vijf vragen.</p>' : '') +
+      '</div>';
+  }
+
+  // Score en tips in het zijpaneel bijwerken terwijl iemand typt (queue ververst het zijpaneel niet)
+  function syncQuality(id) {
+    if (!S.sel || S.sel.kind !== 'o' || S.sel.id !== id || !S.outcomes[id]) return;
+    var o = S.outcomes[id], qb = $('oqBadge'), ql = $('oqList');
+    if (qb) qb.innerHTML = qualityBadge(o);
+    if (ql) ql.innerHTML = qualityList(o);
+  }
+
+  /* Overzicht: alle PI-outcomes getoetst */
+  S.qc = { open: false };
+  function openQuality() { S.qc.open = true; renderQuality(); var f = $('qcRoot').querySelector('[data-qc="close"]'); if (f) f.focus(); }
+  function closeQuality(noFocus) { S.qc.open = false; $('qcRoot').innerHTML = ''; var b = $('btnQuality'); if (b && !noFocus) b.focus(); }
+  function renderQuality() {
+    var root = $('qcRoot'); if (!root || !S.qc || !S.qc.open) return;
+    var outs = sortedOutcomes().map(function (o) { return { o: o, q: qualityScore(o) }; });
+    outs.sort(function (a, b) { return (a.q.n / a.q.of) - (b.q.n / b.q.of) || num(a.o.order) - num(b.o.order); });
+    var full = outs.filter(function (x) { return x.q.n === x.q.of; }).length;
+    var miss = {}; outs.forEach(function (x) { x.q.list.forEach(function (c) { if (!c.ok) miss[c.l] = (miss[c.l] || 0) + 1; }); });
+    var top = Object.keys(miss).sort(function (a, b) { return miss[b] - miss[a]; }).slice(0, 3);
+    var keepGuide = root.querySelector('.qcguide'), guideOpen = keepGuide ? keepGuide.open : false;
+    root.innerHTML = '<div class="scrim rvscrim" data-qc="close"></div><section class="rvpanel qcpanel" role="dialog" aria-modal="true" aria-labelledby="qcTitle">' +
+      '<header class="rvhead"><div><h2 id="qcTitle">Kwaliteit van de outcomes</h2><p class="sub">Het bord toetst de formulering automatisch. Of de inhoud klopt, bepaal je samen.</p></div>' +
+      '<div class="rvtools"><button type="button" class="x" data-qc="close" aria-label="Sluiten">' + X_ICON + '</button></div></header>' +
+      '<div class="qcbody">' +
+      (outs.length ? '<p class="qcsum"><b>' + full + ' van ' + outs.length + '</b> PI-outcomes halen alle punten.' +
+        (top.length ? ' Het vaakst gemist: ' + top.map(function (l) { return esc(l.charAt(0).toLowerCase() + l.slice(1)) + ' (' + miss[l] + '×)'; }).join(', ') + '.' : '') + '</p>' : '') +
+      '<details class="qcguide"' + (guideOpen || !outs.length ? ' open' : '') + '><summary>Hoe schrijf je een goede outcome?</summary>' + guideHtml() + '</details>' +
+      (outs.length ? '<ul class="qcl">' + outs.map(function (x) {
+        var todo = x.q.list.filter(function (c) { return !c.ok; });
+        return '<li><button type="button" class="qco" data-qc="open" data-id="' + esc(x.o.id) + '"><span class="qct"><b>' + esc(x.o.title || '(zonder titel)') + '</b>' + (x.o.owner ? '<small>' + esc(x.o.owner) + '</small>' : '') + '</span>' + qualityBadge(x.o) + '</button>' +
+          (todo.length ? '<ul class="qctodo">' + todo.map(function (c) { return '<li>' + esc(c.l) + '</li>'; }).join('') + '</ul>' : '<p class="qcok">Alles in orde.</p>') + '</li>';
+      }).join('') + '</ul>' : '<p class="empty">Nog geen PI-outcomes op het bord.</p>') +
+      '</div></section>';
+  }
+  $('btnQuality').addEventListener('click', function () { if (S.ready) openQuality(); });
+  $('qcRoot').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-qc]'); if (!b) return;
+    if (b.dataset.qc === 'close') closeQuality();
+    else if (b.dataset.qc === 'open') { closeQuality(true); openDrawer({ kind: 'o', id: b.dataset.id }); var d = $('oqual'); if (d) { d.open = true; d.scrollIntoView({ block: 'nearest' }); } }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.qc.open && !$('drawerRoot').firstChild) closeQuality(); });
+
   $('rvRoot').addEventListener('click', function (e) {
     var b = e.target.closest('[data-rv]'); if (!b) return;
     var a = b.dataset.rv;
@@ -1007,7 +1095,9 @@
         '<div class="three"><label class="field">Commitment<select id="o-commit" data-f="commitment"' + ro + '>' + opt('committed', 'Committed', o.commitment || 'committed') + opt('stretch', 'Stretch (uncommitted)', o.commitment || 'committed') + '</select></label>' +
         '<label class="field">BV gepland (1–10)<input id="o-bvp" data-f="bvPlanned" type="number" min="1" max="10" value="' + esc(o.bvPlanned == null ? '' : o.bvPlanned) + '"' + ro + '></label>' +
         '<label class="field">BV werkelijk (bij I&amp;A)<input id="o-bva" data-f="bvActual" type="number" min="0" max="10" value="' + esc(o.bvActual == null ? '' : o.bvActual) + '"' + ro + '></label></div>' +
-        '<details class="sec ocheck"><summary><h3>Outcome-check <span id="ochkBadge">' + checkBadge(o) + '</span></h3></summary><p class="note">Optioneel: toets samen of deze outcome haalbaar is.</p>' +
+        '<details class="sec oqual" id="oqual"' + (qualityScore(o).n < qualityScore(o).of ? ' open' : '') + '><summary><h3>Kwaliteit <span id="oqBadge">' + qualityBadge(o) + '</span></h3></summary><p class="note">Het bord kijkt automatisch naar de formulering.</p><ul class="oqlist" id="oqList">' + qualityList(o) + '</ul>' +
+          '<details class="qcguide"><summary>Hoe schrijf je een goede outcome?</summary>' + guideHtml() + '</details></details>' +
+        '<details class="sec ocheck"><summary><h3>Haalbaarheid <span id="ochkBadge">' + checkBadge(o) + '</span></h3></summary><p class="note">Optioneel: toets samen of deze outcome haalbaar is.</p>' +
           OCHECK.map(function (x) {
             return '<label class="ochkrow"><input type="checkbox" data-ochk="' + x.k + '"' + ((o.checks || {})[x.k] ? ' checked' : '') + ro + '><span class="ochktext"><b>' + x.q + '</b><span>' + x.d + '</span>' +
               '<span class="ochkhint" data-ochkhint="' + x.k + '">' + esc(checkHint(Object.assign({ id: sel.id }, o), x.k)) + '</span></span></label>';
@@ -1144,6 +1234,8 @@
       r.querySelectorAll('[data-ochk]').forEach(function (c) { if (c !== document.activeElement) c.checked = !!(o.checks || {})[c.dataset.ochk]; });
       r.querySelectorAll('[data-ochkhint]').forEach(function (h) { h.textContent = checkHint(Object.assign({ id: sel.id }, o), h.dataset.ochkhint); });
       var bd2 = $('ochkBadge'); if (bd2) bd2.innerHTML = checkBadge(o);
+      var qb = $('oqBadge'); if (qb) qb.innerHTML = qualityBadge(o);
+      var ql = $('oqList'); if (ql) ql.innerHTML = qualityList(o);
       var w2 = $('o-who'); if (w2) w2.textContent = whoLabel(o);
     } else {
       r.querySelectorAll('[data-s]').forEach(function (el) { if (el !== document.activeElement) { var v = S.settings[el.dataset.s]; if (v != null && String(el.value) !== String(v)) el.value = v; } });
