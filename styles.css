@@ -613,3 +613,42 @@ svg.deps .ogl{stroke-linecap:round}
 .rvtag.rv-risk{background:var(--note-risk);border-color:var(--note-risk-bd)}
 .rvtag.rv-action{background:var(--note-ok);border-color:var(--note-ok-bd)}
 @media (max-width:860px){ .rvbody{flex-direction:column} .rvgrid{grid-template-columns:1fr} .rvq.q-needed,.rvq.q-risk,.rvq.q-confirmed{border-right:0;border-bottom:2px solid var(--ink)} #rvEditBox{width:100%} }
+
+/* Kwaliteit van een outcome: zijpaneel en overzicht */
+.ochk.low{background:var(--bad-bg);color:var(--bad)}
+.oqual > summary{cursor:pointer;list-style:none;min-height:36px;display:flex;align-items:center}
+.oqual > summary::-webkit-details-marker{display:none}
+.oqual h3{display:flex;align-items:center;gap:8px}
+.oqual > summary h3::before{content:"▸ ";color:var(--muted)}
+.oqual[open] > summary h3::before{content:"▾ "}
+.oqlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.oqlist li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;font-size:13px;line-height:1.4;color:var(--ink)}
+.oqlist li small{display:block;color:var(--muted);font-size:12px}
+.oqlist li.ok{color:var(--muted)}
+.oqlist .qmark{font-weight:700;text-align:center}
+.oqlist li.ok .qmark{color:var(--ok)}
+.oqlist li.todo .qmark{color:var(--watch)}
+.qcguide{margin-top:8px}
+.qcguide > summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;min-height:36px;display:flex;align-items:center}
+.qguide{display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.5;color:var(--ink);padding:4px 0 8px}
+.qguide p{margin:0}
+.qguide a{color:var(--accent)}
+.qguide small{color:var(--muted)}
+.qvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.qvs > div{border:1px solid var(--line);border-top:4px solid var(--bad-bar);border-radius:8px;padding:10px 12px}
+.qvs > div.qyes{border-top-color:var(--ok-bar)}
+.qvs b{display:block;margin-bottom:2px}
+.qvs small{display:block}
+.qvs ul{margin:6px 0 0;padding-left:18px}
+.qq{margin:0;padding-left:20px}
+.qq small{display:block}
+.qcbody{flex:1;min-height:0;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:12px;max-width:900px}
+.qcsum{margin:0;font-size:14px;color:var(--ink)}
+.qcl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.qcl > li{border-top:1px solid var(--line);padding:10px 0}
+.qco{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;padding:4px 6px;border:0;border-radius:8px;background:none;text-align:left;color:var(--ink);cursor:pointer;font:inherit}
+.qco:hover{background:var(--accent-soft)}
+.qct b{display:block;font-size:15px}
+.qct small{color:var(--muted);font-size:12px}
+.qctodo{margin:4px 0 0 6px;padding-left:18px;font-size:13px;color:var(--muted)}
+.qcok{margin:4px 0 0 6px;font-size:13px;color:var(--ok)}
