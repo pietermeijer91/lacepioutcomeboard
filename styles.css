@@ -714,3 +714,20 @@ body.exporting .absocell .btn{display:none}
 .row.focus .krs.mini .kt{font-size:13.5px;line-height:1.4;white-space:normal;overflow:visible;text-overflow:clip}
 .row.focus .krs.mini .num{font-size:12.5px;font-weight:600;color:var(--ink);align-self:start}
 .row.focus .krs.mini .bar.thin{height:6px}
+
+/* Compactere outcomes: minder regels, knoppen klein */
+.otagrow{display:inline-flex;align-items:center;gap:4px}
+.oedit{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:14px;cursor:pointer}
+.oedit:hover,.oedit:focus-visible{background:var(--accent-soft);color:var(--accent)}
+@media (hover:hover){ .row .oedit{opacity:0} .row:hover .oedit,.oedit:focus-visible{opacity:1} }
+.olabels{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.olabels .rvtags{display:contents}
+.ogextra{font-size:11px;color:var(--muted)}
+.row.compact .ocell{padding-top:10px;padding-bottom:10px;gap:4px}
+.row.focus .ocell{gap:6px}
+.row.focus .krs.mini{gap:6px;padding:8px 10px}
+.row.focus .krs.mini .kt{font-size:13px;line-height:1.35}
+.row.focus .krs.mini .bar.thin{height:4px}
+.row.focus .minibtns{gap:4px}
+.row.focus .minibtns .mini{min-height:30px;padding:0 8px;font-size:12px;background:transparent;border-color:transparent;color:var(--muted)}
+.row.focus .minibtns .mini:hover{background:var(--accent-soft);color:var(--accent)}

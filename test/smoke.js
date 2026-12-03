@@ -238,6 +238,12 @@ const shot = process.argv.includes('--shot');
     assert(ws === 'normal', 'key result wordt nog afgekapt');
   });
 
+  await check('outcomes compact: geen grote Bewerken-knoppen, labels op één regel', async () => {
+    assert(await page.locator('#board .minibtns .mini.edit').count() === 0, 'grote Bewerken-knop staat nog op het bord');
+    assert(await page.locator('[data-oid="o1"] .oedit').count() === 1, 'potlood-knop ontbreekt');
+    assert(await page.locator('[data-oid="o1"] .olabels').count() <= 1, 'labels staan op meerdere regels');
+  });
+
   await check('geen bijdragen-banen op het bord', async () => {
     assert(await page.locator('#board .lane').count() === 0, 'bijdragen staan nog op het bord');
     assert(!(await page.locator('#board .row.head').innerText()).includes('Bijdragen'), 'kolom Bijdragen staat nog in de kop');
