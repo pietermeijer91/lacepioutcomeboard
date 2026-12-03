@@ -82,7 +82,7 @@ h1{margin:4px 0 4px;font-size:32px;line-height:1.15;font-weight:700}
 
 .boardbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow-x:auto}
 .board{min-width:calc(780px + var(--cols,6) * 125px)}
-.row{display:grid;grid-template-columns:minmax(240px,300px) repeat(var(--cols,6),minmax(120px,1fr));border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:var(--ocol,minmax(240px,300px)) repeat(var(--cols,6),minmax(120px,1fr));border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
 .row.head{background:var(--head);color:var(--head-ink);border-bottom:0}
 .row.head>div{padding:12px 14px;font-weight:600}
@@ -706,3 +706,11 @@ body.exporting .absocell .btn{display:none}
 @keyframes xm-glow{0%,100%{opacity:1}50%{opacity:.7}}
 .qcb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none}
 .oqlist li.qgh{display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-top:6px}
+
+/* Uitgeklapte outcome: bredere outcome-kolom (voor alle rijen, zodat de iteraties uitgelijnd blijven) en key results volledig leesbaar */
+.board.has-focus{--ocol:minmax(340px,440px)}
+.row.focus .ocell h3{font-size:18px}
+.row.focus .krs.mini{gap:10px}
+.row.focus .krs.mini .kt{font-size:13.5px;line-height:1.4;white-space:normal;overflow:visible;text-overflow:clip}
+.row.focus .krs.mini .num{font-size:12.5px;font-weight:600;color:var(--ink);align-self:start}
+.row.focus .krs.mini .bar.thin{height:6px}
