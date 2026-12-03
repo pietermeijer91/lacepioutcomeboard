@@ -316,6 +316,7 @@
   function renderBoard() {
     if (!S.ready) { $('board').innerHTML = '<div class="empty">Bord laden…</div>'; return; }
     var T = timeInfo(), ms = msList(), outs = sortedOutcomes(), fid = focusId(outs);
+    $('board').classList.toggle('has-focus', !!fid || !!S.expandAll);
     var h = '<div class="ogroup head"><div class="ogh">OGSM-doel</div><div class="ogrows"><div class="cgroup head"><div class="ogh">CIO Office-doel</div><div class="ogrows"><div class="row head"><div>LACE PI-outcome</div>' + T.iters.map(function (it, i) {
       var na = awayIn(i, T);
       return '<div class="it' + (i === T.nowIdx ? ' now' : '') + '">' + esc(it.name) + (i === T.nowIdx ? '<span class="nowpill">Nu</span>' : '') + '<span class="dates">' + esc(it.dates) + '</span>' +

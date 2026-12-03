@@ -232,6 +232,12 @@ const shot = process.argv.includes('--shot');
     }
   });
 
+  await check('uitgeklapte outcome: bredere kolom en key results volledig leesbaar', async () => {
+    assert(await page.locator('#board.has-focus').count() === 1, 'bord krijgt geen bredere outcome-kolom');
+    const ws = await page.locator('.row.focus .krs.mini .kt').first().evaluate((e) => getComputedStyle(e).whiteSpace);
+    assert(ws === 'normal', 'key result wordt nog afgekapt');
+  });
+
   await check('geen bijdragen-banen op het bord', async () => {
     assert(await page.locator('#board .lane').count() === 0, 'bijdragen staan nog op het bord');
     assert(!(await page.locator('#board .row.head').innerText()).includes('Bijdragen'), 'kolom Bijdragen staat nog in de kop');
