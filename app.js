@@ -245,10 +245,12 @@
     outs.forEach(function (o) { (byId[o.cioRef] || none).outs.push(o); });
     return cios.map(function (c) { return byId[c.id]; }).filter(function (c) { return c.outs.length; }).concat(none.outs.length ? [none] : []);
   }
+  // Extra doelen en review-labels samen op één regel
+  function labelsLine(o) { var x = extraGoals(o) + reviewTags(o); return x ? '<div class="olabels">' + x + '</div>' : ''; }
   function extraGoals(o) {
     var ex = (Array.isArray(o.ogsmExtra) ? o.ogsmExtra : []).filter(function (id) { return S.ogsm[id] && id !== o.ogsmRef; });
     if (!ex.length) return '';
-    return '<span class="ogextra">Draagt ook bij aan ' + ex.map(function (id) { var g = S.ogsm[id]; return '<span class="ogtag ogc-' + ogColor(g) + '">' + esc(g.code || g.title || '') + '</span>'; }).join(' ') + '</span>';
+    return '<span class="ogextra" title="Draagt ook bij aan">ook ' + ex.map(function (id) { var g = S.ogsm[id]; return '<span class="ogtag ogc-' + ogColor(g) + '">' + esc(g.code || g.title || '') + '</span>'; }).join(' ') + '</span>';
   }
   function renderOgsmBanner() {
     var el = $('ogsmBanner'); if (!el) return;
@@ -336,9 +338,8 @@
 
       if (!expanded) {
         h += '<div class="row compact' + (sel ? ' sel' : '') + '">' +
-          '<div class="ocell" data-oid="' + esc(o.id) + '" style="grid-column:1;grid-row:1"><div class="otop"><h3><button type="button" class="otitle" data-act="focus" data-id="' + esc(o.id) + '" aria-label="' + esc((o.title || 'Outcome') + ' uitklappen') + '"><span class="chev" aria-hidden="true">▸</span>' + esc(o.title || '(zonder titel)') + '</button></h3><div class="otags"><span class="pill h-' + st.health + '">' + HEALTH[st.health] + '</span>' + ownerChip(o, 'o-own') + '</div></div>' + bar +
-          '<span class="meta"><span class="num" style="color:var(--ink)">' + st.pct + '%</span> gerealiseerd · ' + oms.length + (oms.length === 1 ? ' mijlpaal' : ' mijlpalen') + confBadge(o) + (o.commitment === 'stretch' ? ' · <span class="tag">Stretch</span>' : '') + '</span>' + extraGoals(o) + reviewTags(o) +
-          (S.readOnly ? '' : '<div class="minibtns"><button type="button" class="mini edit" data-act="edit" data-id="' + esc(o.id) + '">✎ Bewerken</button></div>') + '</div>' +
+          '<div class="ocell" data-oid="' + esc(o.id) + '" style="grid-column:1;grid-row:1"><div class="otop"><h3><button type="button" class="otitle" data-act="focus" data-id="' + esc(o.id) + '" aria-label="' + esc((o.title || 'Outcome') + ' uitklappen') + '"><span class="chev" aria-hidden="true">▸</span>' + esc(o.title || '(zonder titel)') + '</button></h3><div class="otags"><span class="otagrow"><span class="pill h-' + st.health + '">' + HEALTH[st.health] + '</span>' + (S.readOnly ? '' : '<button type="button" class="oedit" data-act="edit" data-id="' + esc(o.id) + '" aria-label="' + esc((o.title || 'Outcome') + ' bewerken') + '" title="Bewerken">✎</button>') + '</span>' + ownerChip(o, 'o-own') + '</div></div>' + bar +
+          '<span class="meta"><span class="num" style="color:var(--ink)">' + st.pct + '%</span> gerealiseerd · ' + oms.length + (oms.length === 1 ? ' mijlpaal' : ' mijlpalen') + confBadge(o) + (o.commitment === 'stretch' ? ' · <span class="tag">Stretch</span>' : '') + '</span>' + labelsLine(o) + '</div>' +
           // Mijlpalen altijd als kaartje met tekst, ook als de outcome is ingeklapt
           T.iters.map(function (n, i) { return cell(i, 1, T, oms.filter(function (m) { return iterOf(m) === i; }).map(function (m) { return msCard(m, T); }).join('') + addBtn(o.id, i, ''), 'l first', { row: o.id, contrib: '*' }); }).join('') +
           '</div>';
@@ -349,11 +350,11 @@
 
       h += '<div class="row focus' + (sel ? ' sel' : '') + '">' +
         '<div class="ocell" data-oid="' + esc(o.id) + '" style="grid-column:1;grid-row:1 / span ' + n + '">' +
-        '<div class="otop"><h3>' + (S.expandAll ? '' : '<button type="button" class="otitle open" data-act="unfocus" aria-label="Inklappen"><span class="chev" aria-hidden="true">▾</span></button>') + esc(o.title || '(zonder titel)') + '</h3><div class="otags"><span class="pill h-' + st.health + '">' + HEALTH[st.health] + '</span>' + ownerChip(o, 'o-own') + '</div></div>' + bar +
+        '<div class="otop"><h3>' + (S.expandAll ? '' : '<button type="button" class="otitle open" data-act="unfocus" aria-label="Inklappen"><span class="chev" aria-hidden="true">▾</span></button>') + esc(o.title || '(zonder titel)') + '</h3><div class="otags"><span class="otagrow"><span class="pill h-' + st.health + '">' + HEALTH[st.health] + '</span>' + (S.readOnly ? '' : '<button type="button" class="oedit" data-act="edit" data-id="' + esc(o.id) + '" aria-label="' + esc((o.title || 'Outcome') + ' bewerken') + '" title="Bewerken">✎</button>') + '</span>' + ownerChip(o, 'o-own') + '</div></div>' + bar +
         // Compact: kerncijfers en key results op één regel; check-ins, business value en leerlog staan in het zijpaneel
-        '<span class="meta"><span class="num" style="color:var(--ink)">' + st.pct + '%</span> gerealiseerd · verwacht ' + st.expected + '%' + confBadge(o) + (o.commitment === 'stretch' ? ' · <span class="tag">Stretch</span>' : '') + '</span>' + extraGoals(o) + reviewTags(o) +
+        '<span class="meta"><span class="num" style="color:var(--ink)">' + st.pct + '%</span> gerealiseerd · verwacht ' + st.expected + '%' + confBadge(o) + (o.commitment === 'stretch' ? ' · <span class="tag">Stretch</span>' : '') + '</span>' + labelsLine(o) +
         (krs.length ? '<ul class="krs mini">' + krs.map(function (k) { var p = krPct(k), u = k.unit || ''; return '<li title="' + esc(k.text + (k.curve === 'late' ? ' · voortgang pas aan het eind verwacht' : '')) + '"><span class="kt">' + esc(k.text) + '</span><span class="num">' + esc(num(k.current) + u + '/' + num(k.target) + u) + '</span><span class="bar thin"><span class="fill" style="display:block;width:' + p + '%;background:' + (p >= 100 ? 'var(--done-bar)' : 'var(--muted)') + '"></span></span></li>'; }).join('') + '</ul>' : '') +
-        (S.readOnly ? '' : '<div class="minibtns"><button type="button" class="mini edit" data-act="edit" data-id="' + esc(o.id) + '">✎ Bewerken</button><button type="button" class="mini" data-act="addmsout" data-id="' + esc(o.id) + '">+ Mijlpaal</button><button type="button" class="mini" data-act="checkin" data-id="' + esc(o.id) + '">+ Check-in</button></div>') + '</div>';
+        (S.readOnly ? '' : '<div class="minibtns"><button type="button" class="mini" data-act="addmsout" data-id="' + esc(o.id) + '">+ Mijlpaal</button><button type="button" class="mini" data-act="checkin" data-id="' + esc(o.id) + '">+ Check-in</button></div>') + '</div>';
 
       // Eén rij per outcome: alle mijlpalen per iteratie, zonder banen per bijdrage
       T.iters.forEach(function (nm, i) {
