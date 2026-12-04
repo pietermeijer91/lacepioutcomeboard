@@ -316,6 +316,13 @@
       '<div class="abstrack" style="grid-column:2 / -1;height:' + hgt + 'px">' + bands + hols + bars + (lanes.length ? '' : '<span class="absempty">Nog geen vakanties ingepland</span>') + '</div></div>' +
       '</div></div></div></div>';
   }
+  // Doelen tonen alleen de titel; uitklappen toont strategie, meetwaarde en voortgang (per browser onthouden)
+  S.ogOpen = (function () { try { return JSON.parse(localStorage.getItem('lace-og-open') || '{}') || {}; } catch (e) { return {}; } })();
+  function ogOpen(id) { return !!S.ogOpen[id]; }
+  function ogTitle(id, title) {
+    var open = ogOpen(id);
+    return '<button type="button" class="ogtoggle" data-act="ogopen" data-id="' + esc(id) + '" aria-expanded="' + open + '"><span class="chev" aria-hidden="true">' + (open ? '▾' : '▸') + '</span><b>' + esc(title || '(zonder titel)') + '</b></button>';
+  }
   function renderBoard() {
     if (!S.ready) { $('board').innerHTML = '<div class="empty">Bord laden…</div>'; return; }
     var T = timeInfo(), ms = msList(), outs = sortedOutcomes(), fid = focusId(outs);
@@ -369,16 +376,16 @@
       var stats = g.outs.map(function (o) { return outcomeStats(o, T, ms).pct; });
       var avg = stats.length ? Math.round(stats.reduce(function (a2, b2) { return a2 + b2; }, 0) / stats.length) : 0;
       var left = g.goal
-        ? '<div class="ogcell ogc-' + ogColor(g.goal) + '" data-og="' + esc(g.goal.id) + '"><div class="oghead"><span class="ogcode">' + esc(g.goal.code || 'Doel') + '</span>' + ownerChip(g.goal) + '</div><b>' + esc(g.goal.title || '(zonder titel)') + '</b>' +
+        ? '<div class="ogcell ogc-' + ogColor(g.goal) + '" data-og="' + esc(g.goal.id) + '"><div class="oghead"><span class="ogcode">' + esc(g.goal.code || 'Doel') + '</span>' + ownerChip(g.goal) + '</div>' + ogTitle(g.goal.id, g.goal.title) + (ogOpen(g.goal.id) ? '<div class="ogmore">' +
           (g.goal.strategy ? '<span class="ogsub"><i>Strategie</i>' + esc(g.goal.strategy) + '</span>' : '') +
           (g.goal.measure ? '<span class="ogsub"><i>Meetwaarde</i>' + esc(g.goal.measure) + '</span>' : '') +
           '<span class="ogstat">' + g.outs.length + (g.outs.length === 1 ? ' outcome' : ' outcomes') + ' · ' + avg + '%</span>' +
-          '<div class="ogbar" role="progressbar" aria-label="Voortgang doel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + avg + '"><span style="width:' + avg + '%"></span></div></div>'
-        : '<div class="ogcell ogc-none" data-og="_none"><b>Nog niet gekoppeld</b><span class="ogsub">Aan welk OGSM-doel draagt dit bij? Kies het bij Bewerken.</span></div>';
+          '<div class="ogbar" role="progressbar" aria-label="Voortgang doel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + avg + '"><span style="width:' + avg + '%"></span></div></div>' : '') + '</div>'
+        : '<div class="ogcell ogc-none" data-og="_none"><b>Nog niet gekoppeld</b></div>';
       var subs = cioGroups(g.outs).map(function (c) {
         var cl = c.cio
-          ? '<div class="ogcell ciocell ogc-' + ogColor(c.cio) + '" data-cio="' + esc(c.cio.id) + '"><div class="oghead"><span class="ogcode">' + esc(c.cio.code || 'CIO') + '</span>' + ownerChip(c.cio) + '</div><b>' + esc(c.cio.title || '(zonder titel)') + '</b>' +
-            (c.cio.measure ? '<span class="ogsub">' + esc(c.cio.measure) + '</span>' : '') + '<span class="ogstat">' + c.outs.length + (c.outs.length === 1 ? ' outcome' : ' outcomes') + '</span></div>'
+          ? '<div class="ogcell ciocell ogc-' + ogColor(c.cio) + '" data-cio="' + esc(c.cio.id) + '"><div class="oghead"><span class="ogcode">' + esc(c.cio.code || 'CIO') + '</span>' + ownerChip(c.cio) + '</div>' + ogTitle(c.cio.id, c.cio.title) +
+            (ogOpen(c.cio.id) ? '<div class="ogmore">' + (c.cio.measure ? '<span class="ogsub">' + esc(c.cio.measure) + '</span>' : '') + '<span class="ogstat">' + c.outs.length + (c.outs.length === 1 ? ' outcome' : ' outcomes') + '</span></div>' : '') + '</div>'
           : '<div class="ogcell ciocell cio-skip" data-cio="_none" aria-hidden="true"></div>'; // CIO Office-doel is optioneel: de outcome hangt dan direct aan het OGSM-doel
         return '<div class="cgroup">' + cl + '<div class="ogrows">' + c.outs.map(outcomeRow).join('') + '</div></div>';
       }).join('');
@@ -656,6 +663,7 @@
     else if (a === 'focus') { setFocus(id); renderViews(); }
     else if (a === 'unfocus') { setFocus('__none__'); renderViews(); }
     else if (a === 'review') { openReview(b.dataset.id); }
+    else if (a === 'ogopen') { var oid = b.dataset.id; if (S.ogOpen[oid]) delete S.ogOpen[oid]; else S.ogOpen[oid] = 1; try { localStorage.setItem('lace-og-open', JSON.stringify(S.ogOpen)); } catch (e) {} renderViews(); }
     else if (a === 'abs') { openAbs(b.dataset.id); }
     else if (a === 'absnew') { openAbs(); }
     else if (a === 'addms' && S.ready && !S.readOnly) { S.quick = { row: b.dataset.row, iter: num(b.dataset.iter), contrib: b.dataset.contrib || '', text: '' }; renderViews(); }

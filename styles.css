@@ -771,3 +771,10 @@ label.check{display:flex;align-items:center;gap:8px;font-size:13px;min-height:36
 .row.focus .krs.mini .bar.thin{height:3px}
 .row.focus .minibtns{margin-top:0}
 .row.focus .minibtns .mini{min-height:28px;padding:0 6px}
+
+/* Doelen compact: alleen titel, uitklapbaar */
+.ogtoggle{display:flex;align-items:flex-start;gap:4px;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:28px}
+.ogtoggle b{font-size:15px;line-height:1.3}
+.ogtoggle .chev{flex:none;width:12px;margin-top:2px;font-size:11px;opacity:.7}
+.ogtoggle:hover b{text-decoration:underline;text-underline-offset:3px}
+.ogmore{display:flex;flex-direction:column;gap:6px;padding-left:16px}
