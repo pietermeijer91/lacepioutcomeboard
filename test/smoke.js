@@ -266,6 +266,14 @@ const shot = process.argv.includes('--shot');
     await bb.evaluate((e) => { e.scrollLeft = 0; e.scrollTop = 0; });
   });
 
+  await check('doelen tonen alleen de titel, uitklappen toont details', async () => {
+    assert(await page.locator('.ogcell[data-og="g1"] .ogmore').count() === 0, 'details van het doel staan standaard open');
+    await page.click('.ogcell[data-og="g1"] [data-act="ogopen"]');
+    assert((await page.locator('.ogcell[data-og="g1"] .ogmore').innerText()).includes('Sturen op flow'), 'uitklappen toont de strategie niet');
+    await page.click('.ogcell[data-og="g1"] [data-act="ogopen"]');
+    assert(await page.locator('.ogcell[data-og="g1"] .ogmore').count() === 0, 'inklappen werkt niet');
+  });
+
   await check('geen bijdragen-banen op het bord', async () => {
     assert(await page.locator('#board .lane').count() === 0, 'bijdragen staan nog op het bord');
     assert(!(await page.locator('#board .row.head').innerText()).includes('Bijdragen'), 'kolom Bijdragen staat nog in de kop');
