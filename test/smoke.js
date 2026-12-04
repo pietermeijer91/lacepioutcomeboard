@@ -46,10 +46,18 @@ const shot = process.argv.includes('--shot');
     assert((await page.locator('#loginMsg').innerText()).includes('klopt niet'), 'geen foutmelding bij verkeerd wachtwoord');
     await page.fill('#loginPw', 'LACE');
     await page.click('#loginBtn');
-    await page.waitForSelector('.row.focus', { timeout: 5000 });
+    await page.waitForSelector('.row.compact', { timeout: 5000 });
   });
 
   await page.goto(url);
+  await page.waitForSelector('.row.compact', { timeout: 5000 });
+
+  await check('standaard alles ingeklapt: key results pas na openklappen', async () => {
+    assert(await page.locator('.row.focus').count() === 0, 'er staat een outcome open bij laden');
+    assert(await page.locator('#board .krs').count() === 0, 'key results zichtbaar bij eerste blik');
+  });
+  // Voor de volgende tests de eerste outcome openklappen
+  await page.click('[data-oid="o1"] .otitle');
   await page.waitForSelector('.row.focus', { timeout: 5000 });
 
   await check('bord laadt met demodata', async () => {
@@ -394,6 +402,7 @@ const shot = process.argv.includes('--shot');
   });
 
   await check('outcome bewerken (titel)', async () => {
+    if (await page.locator('[data-oid="o1"] .otitle[data-act="focus"]').count()) await page.click('[data-oid="o1"] .otitle[data-act="focus"]');
     await page.click('button[data-act="edit"][data-id="o1"]');
     await page.fill('#o-title', 'Testtitel');
     await page.waitForTimeout(600);
@@ -402,6 +411,7 @@ const shot = process.argv.includes('--shot');
   });
 
   await check('check-in toevoegen', async () => {
+    if (await page.locator('[data-oid="o1"] .otitle[data-act="focus"]').count()) await page.click('[data-oid="o1"] .otitle[data-act="focus"]');
     await page.click('button[data-act="checkin"][data-id="o1"]');
     await page.selectOption('#ci-conf', '2');
     await page.fill('#ci-note', 'Test');

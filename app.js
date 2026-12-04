@@ -204,7 +204,7 @@
   function focusId(outs) {
     if (S.focus === '__none__') return null;
     if (S.focus && S.outcomes[S.focus] && !S.outcomes[S.focus].parked) return S.focus;
-    return outs.length ? outs[0].id : null;
+    return null; // standaard alles ingeklapt: key results pas zien na openklappen
   }
 
   function confBadge(o) {
