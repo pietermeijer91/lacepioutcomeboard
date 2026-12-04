@@ -80,9 +80,9 @@ h1{margin:4px 0 4px;font-size:32px;line-height:1.15;font-weight:700}
 .bar>.exp{position:absolute;top:-3px;width:2px;height:14px;background:var(--ink);border-radius:1px}
 .bar.thin{height:4px}
 
-.boardbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+.boardbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overscroll-behavior:contain}
 .board{min-width:calc(780px + var(--cols,6) * 125px)}
-.row{display:grid;grid-template-columns:var(--ocol,minmax(240px,300px)) repeat(var(--cols,6),minmax(120px,1fr));border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:var(--ocolw,280px) repeat(var(--cols,6),minmax(120px,1fr));border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
 .row.head{background:var(--head);color:var(--head-ink);border-bottom:0}
 .row.head>div{padding:12px 14px;font-weight:600}
@@ -408,7 +408,7 @@ svg.deps{position:absolute;left:0;top:0;pointer-events:none;z-index:1;overflow:v
 .ogc-6{--og-bg:var(--og6-bg);--og-fg:var(--og6-fg);--og-line:var(--og6-line)}
 .ogc-none{--og-bg:var(--surface-2);--og-fg:var(--muted);--og-line:var(--line-strong)}
 
-.ogroup{display:grid;grid-template-columns:minmax(160px,190px) minmax(0,1fr);border-bottom:1px solid var(--line)}
+.ogroup{display:grid;grid-template-columns:var(--ogw) minmax(0,1fr);border-bottom:1px solid var(--line)}
 .ogroup:last-of-type{border-bottom:0}
 .ogroup .ogrows{min-width:0}
 .ogroup .ogrows > .row:last-child{border-bottom:0}
@@ -479,7 +479,7 @@ header.top h1{font-size:26px;margin:2px 0 0}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
 /* ---------- CIO Office-kolom ---------- */
-.cgroup{display:grid;grid-template-columns:minmax(140px,170px) minmax(0,1fr);border-bottom:1px solid var(--line)}
+.cgroup{display:grid;grid-template-columns:var(--ciow) minmax(0,1fr);border-bottom:1px solid var(--line)}
 .cgroup:last-child{border-bottom:0}
 .cgroup .ogrows{min-width:0}
 .cgroup .ogrows > .row:last-child{border-bottom:0}
@@ -708,7 +708,7 @@ body.exporting .absocell .btn{display:none}
 .oqlist li.qgh{display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-top:6px}
 
 /* Uitgeklapte outcome: bredere outcome-kolom (voor alle rijen, zodat de iteraties uitgelijnd blijven) en key results volledig leesbaar */
-.board.has-focus{--ocol:minmax(340px,440px)}
+.board.has-focus{--ocolw:400px}
 .row.focus .ocell h3{font-size:18px}
 .row.focus .krs.mini{gap:10px}
 .row.focus .krs.mini .kt{font-size:13.5px;line-height:1.4;white-space:normal;overflow:visible;text-overflow:clip}
@@ -731,3 +731,25 @@ body.exporting .absocell .btn{display:none}
 .row.focus .minibtns{gap:4px}
 .row.focus .minibtns .mini{min-height:30px;padding:0 8px;font-size:12px;background:transparent;border-color:transparent;color:var(--muted)}
 .row.focus .minibtns .mini:hover{background:var(--accent-soft);color:var(--accent)}
+
+/* Vaste kolommen en kop: alleen de iteraties scrollen horizontaal, de kop blijft staan bij verticaal scrollen */
+.board{--ogw:190px;--ciow:170px}
+.ogroup > .ogcell,.ogroup > .ogh{position:sticky;left:0;z-index:4}
+.cgroup > .ogcell,.cgroup > .ogh{position:sticky;left:var(--ogw);z-index:4}
+.row > .ocell,.row.head > div:first-child{position:sticky;left:calc(var(--ogw) + var(--ciow));z-index:4}
+.row > .ocell{background:var(--surface)}
+.row.focus > .ocell{background:var(--surface-2)}
+.ciocell.cio-skip{background:var(--surface)}
+.row.head > div:first-child{background:var(--head)}
+.ogroup.head{position:sticky;top:0;z-index:8}
+.absgroup .ogcell,.absrowx > .ocell{background:var(--surface-2)}
+svg.deps.oglayer{z-index:5}
+body.exporting .boardbox{max-height:none}
+body.exporting .ogroup > .ogcell,body.exporting .ogroup > .ogh,body.exporting .cgroup > .ogcell,body.exporting .cgroup > .ogh,body.exporting .row > .ocell,body.exporting .row.head > div:first-child,body.exporting .ogroup.head{position:relative}
+
+/* Uncommitted mijlpaal: gestippelde rand, lichter */
+.callout.uncommitted{border-style:dashed;border-width:2px;background:var(--surface);box-shadow:none}
+.callout.uncommitted .dia{opacity:.55}
+.callout .cunc{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+label.check{display:flex;align-items:center;gap:8px;font-size:13px;min-height:36px;cursor:pointer}
+.addrow > *{position:sticky;left:16px}

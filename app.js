@@ -177,7 +177,8 @@
     var t = TYPES[m.type] || TYPES.learn, s = msState(m, T);
     var sel = S.sel && S.sel.kind === 'm' && S.sel.id === m.id;
     var title = m.title || '(zonder titel)';
-    return '<button type="button" class="callout s-' + s.cls + (sel ? ' sel' : '') + '" style="--mc:var(' + t.v + ')" data-act="ms" data-id="' + esc(m.id) + '" aria-label="' + esc(t.l + ' mijlpaal: ' + title + ', ' + s.label) + '">' +
+    var unc = m.committed === false;
+    return '<button type="button" class="callout s-' + s.cls + (unc ? ' uncommitted' : '') + (sel ? ' sel' : '') + '" style="--mc:var(' + t.v + ')" data-act="ms" data-id="' + esc(m.id) + '" aria-label="' + esc(t.l + ' mijlpaal' + (unc ? ' (uncommitted)' : '') + ': ' + title + ', ' + s.label) + '">' + (unc ? '<span class="cunc">Uncommitted</span>' : '') +
       '<span class="dia" aria-hidden="true"></span><span class="ctitle">' + esc(title) + '</span>' +
       '<span class="cstat">' + s.icon + esc(s.label) + (m.decision ? ' · ' + DECISION[m.decision] : '') + '</span>' + (depIssues(m).length ? '<span class="cdep">Wacht op latere mijlpaal</span>' : '') + (m.learning ? '<span class="clearn" title="' + esc(m.learning) + '">Leerpunt vastgelegd</span>' : '') + taskBadge(m) + '</button>';
   }
@@ -389,7 +390,7 @@
     renderParking();
     $('board').innerHTML = h + '<svg class="deps" aria-hidden="true"><defs>' +
       '<marker id="dep-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" class="dep-head"></path></marker>' +
-      '<marker id="dep-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" class="dep-head bad"></path></marker></defs><g id="calLines"></g><g id="ogLines"></g><g id="depLines"></g></svg>';
+      '<marker id="dep-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" class="dep-head bad"></path></marker></defs><g id="calLines"></g><g id="depLines"></g></svg><svg class="deps oglayer" aria-hidden="true"><g id="ogLines"></g></svg>';
     drawDeps();
     var qi = $('qaddInput');
     if (qi && S.quick) { qi.value = S.quick.text || ''; S.quickFocusing = true; qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (e) {} S.quickFocusing = false; }
@@ -410,12 +411,15 @@
     return function () { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; };
   }
   function f1(n) { return n.toFixed(1); }
+  // Vaste kolommen bewegen mee bij horizontaal scrollen: lijnen opnieuw tekenen
+  (function () { var bb = document.querySelector('.boardbox'); if (bb) bb.addEventListener('scroll', function () { drawDeps(); }, { passive: true }); })();
   function drawDeps() {
     if (depRaf) cancelAnimationFrame(depRaf);
     depRaf = requestAnimationFrame(function () {
       depRaf = null;
       var board = $('board'), g = $('depLines'), svg = board && board.querySelector('svg.deps'); if (!g || !svg) return;
       svg.setAttribute('width', board.scrollWidth); svg.setAttribute('height', board.scrollHeight);
+      var ogs = board.querySelector('svg.oglayer'); if (ogs) { ogs.setAttribute('width', board.scrollWidth); ogs.setAttribute('height', board.scrollHeight); }
       var br0 = board.getBoundingClientRect(), og = '';
       // Feestdagen: lichte arcering over de hele hoogte van het bord
       var cal = '', tr = board.querySelector('.abstrack'), cg = $('calLines');
@@ -499,6 +503,7 @@
       var e = res.error;
       if (/checks/.test(e.message || '')) { toast('De outcome-check is nog niet geactiveerd. Voer supabase/migrations/008_outcome_check.sql uit in Supabase.'); return; }
       if (/parked|next_pi_name/.test(e.message || '')) { toast('De parkeerplaats is nog niet geactiveerd. Voer supabase/migrations/010_parkeerplaats.sql uit in Supabase.'); return; }
+      if (/committed/.test(e.message || '') && /milestones/.test(e.message || '')) { toast('Uncommitted mijlpalen zijn nog niet geactiveerd. Voer supabase/migrations/016_mijlpaal_uncommitted.sql uit in Supabase.'); return; }
       if (/absences/.test(e.message || '')) { toast('Vakanties zijn nog niet geactiveerd. Voer supabase/migrations/015_vakanties.sql uit in Supabase.'); return; }
       if (/decisions/.test(e.message || '')) { toast('Het Management Review-bord is nog niet geactiveerd. Voer supabase/migrations/014_review_bord.sql uit in Supabase.'); return; }
       if (/owner/.test(e.message || '') && /outcomes/.test(e.message || '')) { toast('Eigenaar bij outcomes is nog niet geactiveerd. Voer supabase/migrations/013_outcome_eigenaar.sql uit in Supabase.'); return; }
@@ -1195,6 +1200,7 @@
       var m = S.milestones[sel.id]; if (!m) { closeDrawer(); return; }
       title = 'Mijlpaal';
       body = '<label class="field">Titel<input id="m-title" data-f="title" type="text" value="' + esc(m.title) + '"' + ro + '></label>' +
+        '<label class="check"><input type="checkbox" id="m-unc" data-f="uncommitted"' + (m.committed === false ? ' checked' : '') + ro + '> Uncommitted (nog niet toegezegd, met streepjes op het bord)</label>' +
         '<div class="two"><label class="field">Soort<select id="m-type" data-f="type"' + ro + '>' + Object.keys(TYPES).map(function (k) { return opt(k, TYPES[k].l, m.type); }).join('') + '</select></label>' +
         '<label class="field">Status<select id="m-status" data-f="status"' + ro + '>' + Object.keys(STATUS).map(function (k) { return opt(k, STATUS[k], m.status || 'planned'); }).join('') + '</select></label>' +
         '<label class="field">Hoort bij<select id="m-row" data-f="row"' + ro + '>' + (m.row === 'art' ? opt('art', 'LACE-ritme (niet meer op het bord)', m.row) : '') + sortedOutcomes().map(function (o) { return opt(o.id, o.title || '(zonder titel)', m.row); }).join('') + '</select></label>' +
@@ -1357,7 +1363,8 @@
     var sel = S.sel, r = $('drawerRoot'); if (!sel || !r.firstChild) return;
     if (sel.kind === 'm') {
       var m = S.milestones[sel.id]; if (!m) { closeDrawer(); toast('Deze mijlpaal is verwijderd.'); return; }
-      r.querySelectorAll('[data-f]').forEach(function (el) { if (el !== document.activeElement) { var v = el.dataset.f === 'iter' ? String(num(m.iter)) : (m[el.dataset.f] == null ? '' : m[el.dataset.f]); if (String(el.value) !== String(v)) el.value = v; } });
+      var uc = $('m-unc'); if (uc && uc !== document.activeElement) uc.checked = m.committed === false;
+      r.querySelectorAll('[data-f]').forEach(function (el) { if (el.type === 'checkbox') return; if (el !== document.activeElement) { var v = el.dataset.f === 'iter' ? String(num(m.iter)) : (m[el.dataset.f] == null ? '' : m[el.dataset.f]); if (String(el.value) !== String(v)) el.value = v; } });
       var w = $('m-who'); if (w) w.textContent = whoLabel(m);
       renderMsTasks(); renderMsDeps();
     } else if (sel.kind === 't') {
@@ -1433,6 +1440,7 @@
       var nd = depsOf(Object.assign({ id: sel.id }, mx)).concat([el.value]);
       queue('milestones', sel.id, { dependsOn: nd }, 0); renderMsDeps(); drawDeps(); return;
     }
+    if (sel.kind === 'm' && el.dataset.f === 'uncommitted') { queue('milestones', sel.id, { committed: !el.checked }, 0); return; }
     if (sel.kind === 'm' && el.dataset.f) {
       var pm = {}; pm[el.dataset.f] = el.dataset.f === 'iter' ? num(el.value) : el.value;
       if (el.dataset.f === 'row') { pm.contrib = ''; var cSel = $('m-contrib'); if (cSel) { cSel.innerHTML = contribOptions(el.value, ''); cSel.disabled = el.value === 'art'; } if (el.value !== 'art') setFocus(el.value); }
