@@ -244,6 +244,28 @@ const shot = process.argv.includes('--shot');
     assert(await page.locator('[data-oid="o1"] .olabels').count() <= 1, 'labels staan op meerdere regels');
   });
 
+  await check('uncommitted mijlpaal met streepjes', async () => {
+    assert(await page.locator('.callout.uncommitted[data-id="m6"]').count() === 1, 'm6 is niet als uncommitted getekend');
+    assert((await page.locator('.callout[data-id="m6"]').evaluate((e) => getComputedStyle(e).borderTopStyle)) === 'dashed', 'geen gestippelde rand');
+    await page.click('.callout[data-id="m4"]');
+    await page.check('#m-unc');
+    await page.waitForTimeout(300);
+    await page.click('.dhead [data-d="close"]');
+    assert(await page.locator('.callout.uncommitted[data-id="m4"]').count() === 1, 'uncommitted aanzetten werkt niet');
+  });
+
+  await check('vaste kolommen en kop bij scrollen', async () => {
+    const bb = page.locator('.boardbox');
+    const before = await page.locator('[data-oid="o1"]').boundingBox();
+    await bb.evaluate((e) => { e.scrollLeft = 400; e.scrollTop = 200; });
+    await page.waitForTimeout(200);
+    const after = await page.locator('[data-oid="o1"]').boundingBox();
+    assert(Math.abs(after.x - before.x) < 2, 'outcome-kolom schuift mee met horizontaal scrollen');
+    const head = await page.locator('.ogroup.head').boundingBox(), box = await bb.boundingBox();
+    assert(Math.abs(head.y - box.y) < 3, 'kop blijft niet bovenaan staan');
+    await bb.evaluate((e) => { e.scrollLeft = 0; e.scrollTop = 0; });
+  });
+
   await check('geen bijdragen-banen op het bord', async () => {
     assert(await page.locator('#board .lane').count() === 0, 'bijdragen staan nog op het bord');
     assert(!(await page.locator('#board .row.head').innerText()).includes('Bijdragen'), 'kolom Bijdragen staat nog in de kop');

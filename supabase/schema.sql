@@ -38,6 +38,7 @@ create table if not exists public.milestones (
   learning    text not null default '',
   decision    text not null default '',              -- '', continue, adjust, stop
   depends_on  jsonb not null default '[]'::jsonb,   -- mijlpaal-id's waar deze op wacht
+  committed   boolean not null default true,        -- false = uncommitted (migrations/016)
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),
   updated_by  text
