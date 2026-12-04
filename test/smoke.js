@@ -17,7 +17,9 @@ const shot = process.argv.includes('--shot');
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-  page.setDefaultTimeout(8000); // een vastgelopen stap faalt snel in plaats van de hele test op te houden
+  page.setDefaultTimeout(8000);
+  // Knoppen in het menu 'Meer': eerst het menu openen
+  const more = async (sel) => { await page.evaluate(() => { document.getElementById('moreMenu').open = true; }); await page.click(sel); }; // een vastgelopen stap faalt snel in plaats van de hele test op te houden
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   // Externe bestanden (Supabase-bibliotheek, fonts) zijn in demomodus niet nodig.
@@ -172,7 +174,7 @@ const shot = process.argv.includes('--shot');
       await page.waitForTimeout(150);
       assert(await page.locator('#calLines .holshade').count() === 1, 'arcering feestdag ontbreekt');
       assert((await page.locator('.absbar[data-id="a3"]').innerText()).trim() === 'VC', 'korte afwezigheid toont geen initialen');
-      await page.click('#btnAbs');
+      await more('#btnAbs');
       await page.waitForSelector('.abpanel');
       await page.fill('#abName', 'Voorbeeld H');
       await page.fill('#abStart', await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 2); return d.toISOString().slice(0, 10); }));
@@ -290,7 +292,7 @@ const shot = process.argv.includes('--shot');
   });
 
   await check('kwaliteit: overzicht, zijpaneel en uitleg', async () => {
-    await page.click('#btnQuality');
+    await more('#btnQuality');
     await page.waitForSelector('.qcpanel');
     const n = await page.locator('#board [data-oid]').count();
     assert(await page.locator('.qco').count() === n, 'niet elke PI-outcome staat in het overzicht');
@@ -321,7 +323,7 @@ const shot = process.argv.includes('--shot');
     await page.waitForTimeout(300);
     assert(await page.locator('#oqList li.todo').count() === 0, 'na verwijderen nog open punten');
     await page.click('.dhead [data-d="close"]');
-    await page.click('#btnQuality');
+    await more('#btnQuality');
     await page.keyboard.press('Escape');
     assert(await page.locator('.qcpanel').count() === 0, 'Escape sluit het overzicht niet');
   });

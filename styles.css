@@ -778,3 +778,11 @@ label.check{display:flex;align-items:center;gap:8px;font-size:13px;min-height:36
 .ogtoggle .chev{flex:none;width:12px;margin-top:2px;font-size:11px;opacity:.7}
 .ogtoggle:hover b{text-decoration:underline;text-underline-offset:3px}
 .ogmore{display:flex;flex-direction:column;gap:6px;padding-left:16px}
+
+/* Menu 'Meer' in de werkbalk */
+.moremenu .exportpop{min-width:240px}
+.moremenu .exportpop .btn{justify-content:flex-start;width:100%;gap:8px}
+.moremenu .exportpop .btn svg{flex:none}
+.moremenu .exportpop .btn{display:flex;border-color:transparent;text-align:left}
+.moremenu .exportpop .btn:hover{background:var(--accent-soft)}
+.export>summary::after{content:"▾";margin-left:6px}
