@@ -346,8 +346,8 @@
 
       if (!expanded) {
         h += '<div class="row compact' + (sel ? ' sel' : '') + '">' +
-          '<div class="ocell" data-oid="' + esc(o.id) + '" style="grid-column:1;grid-row:1"><div class="otop"><h3><button type="button" class="otitle" data-act="focus" data-id="' + esc(o.id) + '" aria-label="' + esc((o.title || 'Outcome') + ' uitklappen') + '"><span class="chev" aria-hidden="true">▸</span>' + esc(o.title || '(zonder titel)') + '</button></h3><div class="otags"><span class="otagrow"><span class="pill h-' + st.health + '">' + HEALTH[st.health] + '</span>' + (S.readOnly ? '' : '<button type="button" class="oedit" data-act="edit" data-id="' + esc(o.id) + '" aria-label="' + esc((o.title || 'Outcome') + ' bewerken') + '" title="Bewerken">✎</button>') + '</span>' + ownerChip(o, 'o-own') + '</div></div>' + bar +
-          '<span class="meta"><span class="num" style="color:var(--ink)">' + st.pct + '%</span> gerealiseerd · ' + oms.length + (oms.length === 1 ? ' mijlpaal' : ' mijlpalen') + confBadge(o) + (o.commitment === 'stretch' ? ' · <span class="tag">Stretch</span>' : '') + '</span>' + labelsLine(o) + '</div>' +
+          '<div class="ocell" data-oid="' + esc(o.id) + '" style="grid-column:1;grid-row:1"><div class="otop"><h3><button type="button" class="otitle" data-act="focus" data-id="' + esc(o.id) + '" aria-label="' + esc((o.title || 'Outcome') + ' uitklappen') + '"><span class="chev" aria-hidden="true">▸</span>' + esc(o.title || '(zonder titel)') + '</button></h3><div class="otags"><span class="otagrow"><span class="pill h-' + st.health + '" title="' + esc(st.pct + '% gerealiseerd · verwacht ' + st.expected + '%') + '">' + HEALTH[st.health] + '</span>' + (S.readOnly ? '' : '<button type="button" class="oedit" data-act="edit" data-id="' + esc(o.id) + '" aria-label="' + esc((o.title || 'Outcome') + ' bewerken') + '" title="Bewerken">✎</button>') + '</span>' + ownerChip(o, 'o-own') + '</div></div>' + bar +
+          '</div>' + // ingeklapt: alleen titel, status en eigenaar; details bij openklappen
           // Mijlpalen altijd als kaartje met tekst, ook als de outcome is ingeklapt
           T.iters.map(function (n, i) { return cell(i, 1, T, oms.filter(function (m) { return iterOf(m) === i; }).map(function (m) { return msCard(m, T); }).join('') + addBtn(o.id, i, ''), 'l first', { row: o.id, contrib: '*' }); }).join('') +
           '</div>';
@@ -358,7 +358,7 @@
 
       h += '<div class="row focus' + (sel ? ' sel' : '') + '">' +
         '<div class="ocell" data-oid="' + esc(o.id) + '" style="grid-column:1;grid-row:1 / span ' + n + '">' +
-        '<div class="otop"><h3>' + (S.expandAll ? '' : '<button type="button" class="otitle open" data-act="unfocus" aria-label="Inklappen"><span class="chev" aria-hidden="true">▾</span></button>') + esc(o.title || '(zonder titel)') + '</h3><div class="otags"><span class="otagrow"><span class="pill h-' + st.health + '">' + HEALTH[st.health] + '</span>' + (S.readOnly ? '' : '<button type="button" class="oedit" data-act="edit" data-id="' + esc(o.id) + '" aria-label="' + esc((o.title || 'Outcome') + ' bewerken') + '" title="Bewerken">✎</button>') + '</span>' + ownerChip(o, 'o-own') + '</div></div>' + bar +
+        '<div class="otop"><h3>' + (S.expandAll ? '' : '<button type="button" class="otitle open" data-act="unfocus" aria-label="Inklappen"><span class="chev" aria-hidden="true">▾</span></button>') + esc(o.title || '(zonder titel)') + '</h3><div class="otags"><span class="otagrow"><span class="pill h-' + st.health + '" title="' + esc(st.pct + '% gerealiseerd · verwacht ' + st.expected + '%') + '">' + HEALTH[st.health] + '</span>' + (S.readOnly ? '' : '<button type="button" class="oedit" data-act="edit" data-id="' + esc(o.id) + '" aria-label="' + esc((o.title || 'Outcome') + ' bewerken') + '" title="Bewerken">✎</button>') + '</span>' + ownerChip(o, 'o-own') + '</div></div>' + bar +
         // Compact: kerncijfers en key results op één regel; check-ins, business value en leerlog staan in het zijpaneel
         '<span class="meta"><span class="num" style="color:var(--ink)">' + st.pct + '%</span> gerealiseerd · verwacht ' + st.expected + '%' + confBadge(o) + (o.commitment === 'stretch' ? ' · <span class="tag">Stretch</span>' : '') + '</span>' + labelsLine(o) +
         (krs.length ? '<ul class="krs mini">' + krs.map(function (k) { var p = krPct(k), u = k.unit || ''; return '<li title="' + esc(k.text + (k.curve === 'late' ? ' · voortgang pas aan het eind verwacht' : '')) + '"><span class="kt">' + esc(k.text) + '</span><span class="num">' + esc(num(k.current) + u + '/' + num(k.target) + u) + '</span><span class="bar thin"><span class="fill" style="display:block;width:' + p + '%;background:' + (p >= 100 ? 'var(--done-bar)' : 'var(--muted)') + '"></span></span></li>'; }).join('') + '</ul>' : '') +
@@ -1026,7 +1026,9 @@
       else { downloadUrl(url, exportName('png')); toast('Afbeelding gedownload.'); }
     }, function (err) { toast('Exporteren lukt niet: ' + (err && err.message || 'onbekende fout') + '.'); });
   });
-  document.addEventListener('click', function (e) { var m = $('exportMenu'); if (m && m.open && !m.contains(e.target)) m.open = false; });
+  document.addEventListener('click', function (e) { ['exportMenu', 'moreMenu'].forEach(function (id) { var m = $(id); if (m && m.open && !m.contains(e.target)) m.open = false; }); });
+  // Menu 'Meer': na een keuze dichtklappen
+  $('moreMenu').addEventListener('click', function (e) { if (e.target.closest('.exportpop button')) $('moreMenu').open = false; });
   $('ogsmBanner').addEventListener('click', function (e) {
     var b = e.target.closest('[data-ogact]'); if (!b) return;
     openDrawer({ kind: 's' }); var sec = $('ogSection'); if (sec) { sec.scrollIntoView({ block: 'start' }); var f = $('og-obj'); if (f && !f.value) f.focus(); }
